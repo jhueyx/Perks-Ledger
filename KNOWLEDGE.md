@@ -52,7 +52,7 @@ Everything bundled into one Supabase row per user in `tracker_data`.
 
 ## Deployment
 Push to `origin main` → Vercel auto-deploys to perks.hueyventures.org. `vercel.json` sets `no-cache` headers on `index.html`, `sw.js`, and all JS/CSS files.
-Cache-bust: three markers must move together — `DEPLOY_DATE` in `js/main.js`, the `?v=...` query strings in `index.html`, and `CACHE_NAME` in `sw.js` (currently `benefits-tracker-v55`). Don't edit them by hand: `scripts/bump-version.sh` does all three and the `pre-push` hook calls it. The hook commits *during* the push, so that commit needs a second `git push --no-verify` if it doesn't ride along with the first.
+Cache-bust: three markers must move together — `DEPLOY_DATE` in `js/main.js`, the `?v=...` query strings in `index.html`, and `CACHE_NAME` in `sw.js`. Don't edit them by hand: `scripts/bump-version.sh` does all three and the `pre-push` hook calls it. The hook commits *during* the push, so that commit needs a second `git push --no-verify` if it doesn't ride along with the first.
 
 ---
 
@@ -68,6 +68,9 @@ cd Perks-Ledger && node --test 'tests/*.test.mjs'
 - `tests/report-integration.test.mjs` — drives the real `CARDS` catalog and `periods.js` with stubbed browser globals; includes an assertion that report totals match `calcStats()` so the report can't silently drift from the rest of the app
 - `tests/sync-queue.test.mjs` — stubs the Supabase client and drives the real `storage.js` save/pull paths; pins the offline retry queue and the three-way merge (see v2.9)
 - `tests/breakeven-model.test.mjs` — the pure break-even math: cumulative capture, crossing interpolation, pace, projection, verdict wording
+- `tests/net-last-12.test.mjs` — last-12-months net, card-year totals and Break-even totals, by claim date
+- `tests/four-year-credit.test.mjs`, `tests/heatmap-year.test.mjs`, `tests/heatmap-renewal.test.mjs` — Global Entry's 4-year wait, and the heatmap across New Year and card renewals
+- `tests/wallet-model.test.mjs`, `tests/wallet-wiring.test.mjs` — the new design's year grid and its switch
 - `tests/view-groups.test.mjs` — reads the real sources to check every grouped view is dispatched, routable and reachable only through its group
 - `tests/benefit-expiry.test.mjs` — parses every benefit's copy for a stated end date and fails if the data does not encode it; also pins the generated year badges
 
@@ -84,6 +87,10 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 ---
 
 ## Changelog
+
+### Break-even repeats only monthly and quarterly perks (DEV-211, 2026-12-27)
+Claims passed to `breakeven-model.js` carry `once` for yearly and half-year perks. They count when
+claimed but are not projected again, so card projections match `getProjectedCapture()`.
 
 ### Net is the last 12 months (DEV-209, 2026-12-27)
 Wallet's headline and card tiles, and Money > Now, use `capturedLast12()` against one year of fees.
