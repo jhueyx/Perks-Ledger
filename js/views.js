@@ -3,7 +3,7 @@ import { state, CY, CM, escapeHtml } from './state.js';
 import { isUsed, isCredited, toggleCredited, getEffectiveAmount, bName, bDesc, getNote, getPartialUsed, loadNotes, saveNotes, getNoteKey, isSkipped, isGloballySnoozed, isMonthSnoozed, getSnoozedUntil, getCardFeeMonth, getCardFeeDay, countSkipped, clearAllSkipped, loadSkipped, loadPointsRedeemed, getPointsRedeemedYTD, getPointsRedeemedLast12, getAllPointsRedeemedYTD, getPointsSource, loadPointsBalances, loadPointsValuations, loadAlertsSeen, getUnlockedAt, setUnlocked } from './storage.js';
 import {
   getCardYearStart, getCardYearPeriods, getYTDPeriods, isPFuture, isPCurrent, isYTDCurrent,
-  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear, capturedLast12,
+  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear, capturedLast12, capturedCardYear, cardYearClaims, claimsBetween,
   calcStats, metricsHTML, progressHTML, getStreak, getLongestStreak, daysUntilFee, daysUntilEOM,
   getUnclaimedMonthly, maxCardYearValue, calcCapturedByType, getCardYearMonthsElapsed,
   getProjectedCapture, getROIGrade, isCondLocked, expiryLastMonth, capturedAmt
@@ -257,7 +257,7 @@ function buildCountdownStrip(cardKey){
   if(!fee) return '';
   const days=daysUntilFee(cardKey);
   const fm=getCardFeeMonth(cardKey),fd=getCardFeeDay(cardKey);
-  const {captured}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+  const captured=capturedCardYear(cardKey);
   const needed=Math.max(0,fee-captured);
   const cls=days<=30?'urgent':days<=90?'soon':'';
   const feeLabel=`${MONTHS[fm]} ${fd}`;
@@ -281,7 +281,7 @@ function buildCountdownStrip(cardKey){
 
 function buildBreakevenBar(cardKey){
   const fee=getFee(cardKey,CY);
-  const {captured}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+  const captured=capturedCardYear(cardKey);
   const diff=captured-fee;
   if(diff>=0) return `<div class="breakeven-bar in-profit"><div>In profit — you've extracted more than the annual fee</div><div class="breakeven-amt">+$${diff.toFixed(0)}</div></div>`;
   return `<div class="breakeven-bar needs-more"><div>Claim <strong>$${Math.abs(diff).toFixed(0)}</strong> more to fully offset your $${fee} annual fee</div><div class="breakeven-amt">$${captured.toFixed(0)}/$${fee}</div></div>`;
@@ -718,7 +718,7 @@ export function renderCurrent(){
   let totalNow=0,usedNow=0;
   card.sections.forEach(s=>{ if(s.cadence!=='monthly') return; s.benefits.forEach(b=>{ if(isBExpired(b,{calY:viewY,calM:viewM,m:viewM})||isBNotAvailable(b,viewY)||isGloballySnoozed(state.activeCard,b.id)) return; totalNow+=getBAmount(b,{m:viewM}); usedNow+=capturedAmt(state.activeCard,b,monthPK,getBAmount(b,{m:viewM})); }); });
   const pct=totalNow>0?Math.round(usedNow/totalNow*100):0;
-  const {captured}=calcStats(state.activeCard,c=>getCardYearPeriods(state.activeCard,c),isPCurrent);
+  const captured=capturedCardYear(state.activeCard);
   const effectiveFee=getFee(state.activeCard,CY)-captured;
 
   let html='';
@@ -1124,7 +1124,7 @@ export function renderPerformance(){
     html+=`<div class="comparison-grid">`;
     CARD_KEYS.forEach(cardKey=>{
       const fee=getFee(cardKey,CY);
-      const {captured}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+      const captured=capturedCardYear(cardKey);
       const projected=getProjectedCapture(cardKey);
       const elapsed=getCardYearMonthsElapsed(cardKey);
       const grade=getROIGrade(fee,cardKey);
@@ -1218,7 +1218,8 @@ export function renderComparison(){
   CARD_KEYS.forEach(cardKey=>{
     const fee=getFee(cardKey,CY);
     const mxVal=maxCardYearValue(cardKey);
-    const {captured,missed}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+    const captured=capturedCardYear(cardKey);
+    const {missed}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
     const projected=getProjectedCapture(cardKey);
     const elapsed=getCardYearMonthsElapsed(cardKey);
     const projectedFee=fee-projected;
@@ -1396,7 +1397,7 @@ export function renderFeeOptimizer(){
   const cards=CARD_KEYS.map(cardKey=>{
     const fee=getFee(cardKey,CY);
     const projected=getProjectedCapture(cardKey);
-    const {captured}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+    const captured=capturedCardYear(cardKey);
     const redeemed=getPointsRedeemedYTD(cardKey,CY);
     const projAllIn=projected+redeemed;
     totalFees+=fee; totalProjectedAllIn+=projAllIn;
@@ -2116,7 +2117,7 @@ export function buildAdvisorContext(){
     const mo=getCardYearMonthsElapsed(k);
     monthsElapsedMap[k]=mo;
     const net=proj-fee;
-    lines.push(`- ${CARD_LABELS[k]}: ${rate}% captured so far ($${captured.toFixed(0)}/$${total.toFixed(0)} avail), projected $${proj.toFixed(0)}, fee $${fee}, projected net ${net>=0?'+':''}$${net.toFixed(0)}, ${mo}/12 months into card year`);
+    lines.push(`- ${CARD_LABELS[k]}: ${rate}% of available perks used, $${capturedCardYear(k).toFixed(0)} claimed since the card year began, projected $${proj.toFixed(0)}, fee $${fee}, projected net ${net>=0?'+':''}$${net.toFixed(0)}, ${mo}/12 months into card year`);
   });
   lines.push('');
 
@@ -2514,36 +2515,13 @@ export function render(){
 // The app could always say "you have captured $X of your $Y fee". It could not
 // say whether $X was good *for the date* — 62% is ahead of pace in May and
 // behind it in November. These plot capture against the fee over the card
-// year, which is the same basis Portfolio Value and Fee Optimizer use.
+// year for each card, and over the calendar year for the portfolio.
 
-// Where a claim sits within the card year, 0-indexed from the card-year start.
-function cardYearPos(cardKey, calY, calM){
-  const {year:fy, month:fm} = getCardYearStart(cardKey, CY);
-  return (calY * 12 + calM) - (fy * 12 + fm);
-}
-
-// Claims for one card, using the same inclusion rules as calcStats() so the
-// chart cannot disagree with the totals shown elsewhere. A claim is dated by
-// its recorded redemption month where we have one, and by the month its period
-// opened where we do not (data predating redemption tracking).
+// Claims for one card, positioned by month within the card year. The same list
+// feeds the card sheet and the projection, so the totals cannot disagree.
 export function collectBreakEvenClaims(cardKey){
-  const claims = [];
-  CARDS[cardKey].sections.forEach(s=>{
-    getCardYearPeriods(cardKey, s.cadence).forEach(p=>{
-      s.benefits.forEach(b=>{
-        if(isBExpired(b,p) || isBNotAvailable(b, state.selectedYear, p) || isGloballySnoozed(cardKey,b.id)) return;
-        if(!isUsed(cardKey, b.id, p.pk)) return;
-        const full = getBAmount(b,p);
-        const partial = b.partial ? getPartialUsed(cardKey, b.id, p.pk) : 0;
-        const amount = b.partial && partial > 0 ? Math.min(partial, full) : full;
-        const rd = state.redemptionDates?.[`${cardKey}__${b.id}__${p.pk}`];
-        const pos = rd ? cardYearPos(cardKey, rd.year, rd.month)
-                       : cardYearPos(cardKey, p.calY ?? CY, p.calM ?? 0);
-        if(pos >= 0 && pos < 12) claims.push({month:pos, amount});
-      });
-    });
-  });
-  return claims;
+  const {year:fy, month:fm} = getCardYearStart(cardKey, CY);
+  return cardYearClaims(cardKey).map(c=>({month:c.at-(fy*12+fm), amount:c.amt}));
 }
 
 export function breakEvenForCard(cardKey){
@@ -2557,20 +2535,15 @@ export function breakEvenForCard(cardKey){
   });
 }
 
-// Portfolio-wide. Cards start their years on different months, so each card's
-// claims are re-based onto a shared calendar-month axis before summing --
-// otherwise month 3 would mean a different thing per card.
+// Portfolio-wide. Cards start their years on different months, so this runs on
+// the calendar year: every claim made since January against one year of fees.
 export function breakEvenForPortfolio(){
   const claims = [];
   let fee = 0;
   getVisibleCardKeys().forEach(cardKey=>{
     fee += getFee(cardKey, CY);
-    const {year:fy, month:fm} = getCardYearStart(cardKey, CY);
-    collectBreakEvenClaims(cardKey).forEach(c=>{
-      const abs = (fy * 12 + fm) + c.month;      // back to absolute months
-      const pos = abs - (CY * 12);               // then onto this calendar year
-      if(pos >= 0 && pos < 12) claims.push({month:pos, amount:c.amount});
-    });
+    claimsBetween(cardKey, CY*12, CY*12+CM, {skipSnoozed:true})
+      .forEach(c=>claims.push({month:c.at-CY*12, amount:c.amt}));
   });
   return buildBreakEven({ claims, fee, monthsElapsed: CM + 1, label:'Portfolio' });
 }
@@ -2634,7 +2607,7 @@ export function renderBreakEven(){
     <div class="be-hero-top">
       <div>
         <div class="be-hero-val" style="color:${port.pace.captured>=port.fee?'var(--green)':'var(--text)'}">$${port.pace.captured.toFixed(0)}</div>
-        <div class="be-hero-lbl">captured of $${port.fee.toFixed(0)} in fees</div>
+        <div class="be-hero-lbl">captured in ${CY}, of $${port.fee.toFixed(0)} in fees</div>
       </div>
       <div style="text-align:right">
         <div class="be-hero-val" style="color:${port.pace.projectedNet>=0?'var(--green)':'var(--red)'}">${port.pace.projectedNet>=0?'+':'−'}$${Math.abs(port.pace.projectedNet).toFixed(0)}</div>

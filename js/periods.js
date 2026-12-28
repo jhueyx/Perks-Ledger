@@ -244,30 +244,43 @@ export function calcStats(cardKey,getPsFn,isCurFn){
   return {captured,missed,total};
 }
 
-// Perk value claimed in the last 12 calendar months, this month included. Set
-// against one year of fees this is a like-for-like figure. Card-year stats are
-// not: a perk on a calendar or half-year period can be claimed before the card
-// year starts and would count against two fees in a row.
+// Every claim made between two absolute months (year*12+month), as {at, amt, cadence}.
 // A claim counts in the month it was made, but never later than its own period,
 // so marking an old perk today does not make it new. Claims with no recorded
 // date count from the month their period began.
-export function capturedLast12(cardKey){
-  const now=CY*12+CM,from=now-11,fm=getCardFeeMonth(cardKey);
-  let sum=0;
+export function claimsBetween(cardKey,from,to,{skipSnoozed=false}={}){
+  const out=[],fm=getCardFeeMonth(cardKey);
   CARDS[cardKey].sections.forEach(s=>{
-    periodsBetween(s.cadence,from,now+12,fm).forEach(({pk,start,end,p})=>{
+    periodsBetween(s.cadence,from,to+12,fm).forEach(({pk,start,end,p})=>{
       s.benefits.forEach(b=>{
-        if(isBExpired(b,p)||isBNotAvailable(b,p.calY,p)) return;
-        const got=capturedAmt(cardKey,b,pk,getBAmount(b,p));
-        if(!got) return;
+        if(isBExpired(b,p)||isBNotAvailable(b,p.calY,p)||(skipSnoozed&&isGloballySnoozed(cardKey,b.id))) return;
+        const amt=capturedAmt(cardKey,b,pk,getBAmount(b,p));
+        if(!amt) return;
         const rd=state.redemptionDates?.[`${cardKey}__${b.id}__${pk}`];
         const at=rd?Math.min(end,rd.year*12+rd.month):start;
-        if(at>=from&&at<=now) sum+=got;
+        if(at>=from&&at<=to) out.push({at,amt,cadence:s.cadence});
       });
     });
   });
-  return sum;
+  return out;
 }
+const sumClaims=list=>list.reduce((t,c)=>t+c.amt,0);
+
+// Perk value claimed in the last 12 calendar months, this month included. Set
+// against one year of fees this is a like-for-like figure.
+export function capturedLast12(cardKey){
+  const now=CY*12+CM;
+  return sumClaims(claimsBetween(cardKey,now-11,now));
+}
+
+// Claims made since the card's current year began. calcStats() with
+// getCardYearPeriods() is not this: it adds whole periods that overlap the card
+// year, including perks claimed before the fee date.
+export function cardYearClaims(cardKey){
+  const {year,month}=getCardYearStart(cardKey,CY);
+  return claimsBetween(cardKey,year*12+month,CY*12+CM,{skipSnoozed:true});
+}
+export function capturedCardYear(cardKey){ return sumClaims(cardYearClaims(cardKey)); }
 
 export function metricsHTML(m1l,m1v,m2l,m2v,m3l,m3v,m4l,m4v,m4cls=''){
   return `<div class="metrics">
@@ -352,29 +365,10 @@ export function maxCardYearValue(cardKey){
 
 // ── Projections ────────────────────────────────────────────────────────────
 export function calcCapturedByType(cardKey){
-  const card=CARDS[cardKey];
-  const REPEATING=['monthly','quarterly'];
   let repeating=0,oneTime=0;
-  const {year:cyStart,month:cyStartMonth}=getCardYearStart(cardKey,CY);
-  const cyStartAbs=cyStart*12+cyStartMonth;
-  const cyEndAbs=cyStartAbs+11;
-  card.sections.forEach(s=>{
-    const isRepeating=REPEATING.includes(s.cadence);
-    const ps=getCardYearPeriods(cardKey,s.cadence);
-    ps.forEach(p=>{
-      if(isPFuture(p)) return;
-      if(isRepeating){
-        const pAbs=p.calY*12+p.calM;
-        if(pAbs<cyStartAbs||pAbs>cyEndAbs) return;
-      }
-      s.benefits.forEach(b=>{
-        if(isBExpired(b,p)||isBNotAvailable(b,CY,p)||isGloballySnoozed(cardKey,b.id)) return;
-        const amt=capturedAmt(cardKey,b,p.pk,getBAmount(b,p));
-        if(!amt) return;
-        if(isRepeating) repeating+=amt;
-        else oneTime+=amt;
-      });
-    });
+  cardYearClaims(cardKey).forEach(({amt,cadence})=>{
+    if(cadence==='monthly'||cadence==='quarterly') repeating+=amt;
+    else oneTime+=amt;
   });
   return {repeating,oneTime};
 }

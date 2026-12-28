@@ -1,6 +1,6 @@
 import { CARDS, CARD_LABELS, PREMIUM_CARD_CATALOG, POINTS_MULTIPLIERS, TRANSFER_PARTNERS } from './cards.js';
 import { cardFromHash, resolveCardLink, withoutCardHash } from './deepLink.js';
-const DEPLOY_DATE='2026-12-27 21:21';
+const DEPLOY_DATE='2026-12-27 21:25';
 import { state, CY, CM, NOW, MONTHS, MONTHS_FULL, sb, freshDATA, STORAGE_KEY, escapeHtml, SUPABASE_URL, SUPABASE_KEY } from './state.js';
 import {
   toggle, scheduleSave, setSave, syncFromSupabase, installSyncRetryHooks, hasPendingSync,
@@ -19,7 +19,7 @@ import {
 } from './storage.js';
 import { render, getVisibleCardKeys, renderCurrent, renderRecap, haptic, checkAllClaimed, animateCounters, renderFeeOptimizer, buildAdvisorContext, buildCardChooserContext, formatAdvisorMarkdown, computeAlerts, unseenAlertCount, renderPointsRedemptions, VIEW_GROUPS, VIEW_GROUP_OF, GROUP_ENTRY } from './views.js';
 import { checkBadges, getEarnedBadges, getEarnedAt, getUnseenBadges, markAllSeen, BADGE_DEFS, getApplicableBadgeDefs, TIER_COLORS } from './badges.js';
-import { calcStats, getCardYearPeriods, isPCurrent, getFee, getBAmount, getCurrentPK, isBExpired, isBNotAvailable, isCondLocked } from './periods.js';
+import { capturedCardYear, getCardYearPeriods, isPCurrent, getFee, getBAmount, getCurrentPK, isBExpired, isBNotAvailable, isCondLocked } from './periods.js';
 import { walletOn, setWalletOn, resolveHome, applyScreen } from './design.js';
 import { initWallet, pickWalletCard, closeWalletPanel } from './wallet-view.js';
 import { openReportConfig, previewReport, openPrintableReport, downloadReportHTML, downloadReportMarkdown, downloadReportCSV, downloadReportJSON } from './report-view.js';
@@ -667,7 +667,7 @@ function initCardSelector(){
 // ── Card info sheet ───────────────────────────────────────────────────────
 function openCardSheet(cardKey){
   const card=CARDS[cardKey];
-  const {captured}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+  const captured=capturedCardYear(cardKey);
   const fee=getFee(cardKey,CY);
   const effectiveFee=fee-captured;
   const multipliers=POINTS_MULTIPLIERS[cardKey]||[];
@@ -2264,7 +2264,7 @@ function checkProfitConfetti(){
   try{
     const keys=getVisibleCardKeys();
     const anyProfit=keys.some(ck=>{
-      const {captured}=calcStats(ck,c=>getCardYearPeriods(ck,c),isPCurrent);
+      const captured=capturedCardYear(ck);
       return getFee(ck,CY)-captured<=0;
     });
     if(anyProfit&&!_wasInProfit){ launchConfetti(); }

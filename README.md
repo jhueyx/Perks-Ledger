@@ -59,12 +59,12 @@ A personal credit card perks and benefits tracker. Track monthly credits, annual
 ### Effective fee
 `effective fee = annual fee − card-year captured`
 
-Where **card-year captured** = sum of all benefit amounts marked used across all past and current periods in the 12-month card year (benefit start month through anniversary month − 1).
+Where **card-year captured** = perk value claimed since the card's current year began. A claim counts in the month it was made, or the month its period began if no date was recorded.
 
 ### Net, last 12 months
 `net = perk value claimed in the last 12 calendar months − one year of fees`
 
-Shown on the new home screen and Money → Now, which also adds points redeemed in the same months. A claim counts in the month it was made. Card-year captured is not used here, because it includes calendar-year perks claimed before the card year began.
+Shown on the new home screen and Money → Now, which also adds points redeemed in the same months. A claim counts in the month it was made.
 
 ### Year-end projection
 ```

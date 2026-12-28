@@ -82,3 +82,39 @@ test('redeemed points use the same 12 months', () => {
   store['perks-points-redeemed'] = JSON.stringify({ csr: { '2025-11': 5, '2026-0': 10, '2026-11': 20 } });
   assert.equal(S.getPointsRedeemedLast12('csr'), 30);
 });
+
+// ── Card-year figures (DEV-210) ────────────────────────────────────────────
+const october = () => { state._feeOverrides = { platinum: { feeMonth: 9, feeDay: 14 } }; };
+
+test('card-year total and projection leave out claims from before the fee date', () => {
+  october();
+  claim('platinum', 'p_equinox', '2026-annual', 2026, 0);
+  claim('platinum', 'p_clear', '2026-annual', 2026, 10);
+  assert.equal(P.capturedCardYear('platinum'), 219);
+  assert.equal(P.getProjectedCapture('platinum'), 219);
+});
+
+test('the projection repeats monthly and quarterly claims only', () => {
+  october();
+  claim('platinum', 'p_resy', '2026-q3', 2026, 9);
+  claim('platinum', 'p_clear', '2026-annual', 2026, 10);
+  assert.equal(P.getProjectedCapture('platinum'), 219 + 400);   // 3 of 12 months in
+});
+
+test('a half-year perk claimed after the card year began still counts', () => {
+  state._feeOverrides = { csr: { feeMonth: 4, feeDay: 1 } };
+  claim('csr', 'c_stub', '2026-h0', 2026, 2);
+  claim('csr', 'c_dining', '2026-h0', 2026, 5);
+  assert.equal(P.capturedCardYear('csr'), 150);
+});
+
+test('Break-even: card charts match the card sheet, the portfolio covers the calendar year', async () => {
+  const V = await import('../js/views.js');
+  october();
+  state.userCards = ['platinum'];
+  claim('platinum', 'p_equinox', '2026-annual', 2026, 0);
+  claim('platinum', 'p_clear', '2026-annual', 2026, 10);
+  assert.equal(V.breakEvenForCard('platinum').pace.captured, P.capturedCardYear('platinum'));
+  assert.deepEqual(V.collectBreakEvenClaims('platinum'), [{ month: 1, amount: 219 }]);
+  assert.equal(V.breakEvenForPortfolio().pace.captured, 519);
+});
