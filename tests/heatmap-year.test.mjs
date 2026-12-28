@@ -1,5 +1,6 @@
 // The heatmap must not count last year's claims in the new year (DEV-207).
-// Renders the real heatmap with the clock set to January 2027.
+// Renders the real heatmap with the clock set to January 2027. After a renewal:
+// tests/heatmap-renewal.test.mjs.
 //
 //   node --test 'tests/*.test.mjs'
 
