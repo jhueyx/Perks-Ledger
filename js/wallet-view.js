@@ -9,8 +9,8 @@ import {
   setSnoozedBenefit, isUnlocked, getUnlockedAt, setUnlocked, getCardFeeMonth, getCardFeeDay,
 } from './storage.js';
 import {
-  getCardYearStart, getCardYearPeriods, getCurrentPK, getBAmount, getFee, isBExpired,
-  isBNotAvailable, expiryLastMonth, calcStats, isPCurrent, getStreak,
+  getCardYearStart, getCurrentPK, getBAmount, getFee, isBExpired,
+  isBNotAvailable, expiryLastMonth, capturedLast12, getStreak,
 } from './periods.js';
 import { buildCardRows, expiringSoon, summarize } from './wallet-model.js';
 import { getVisibleCardKeys, set, haptic, checkAllClaimed } from './views.js';
@@ -68,9 +68,6 @@ function firstYear() {
     if (m) y = Math.min(y, +m[1]);
   }));
   return y;
-}
-function captured(cardKey) {
-  return calcStats(cardKey, c => getCardYearPeriods(cardKey, c), isPCurrent).captured;
 }
 
 // ── HTML ───────────────────────────────────────────────────────────────────
@@ -203,7 +200,7 @@ function cardsHTML(keys, rowsByCard, stats) {
 }
 
 export function renderWallet() {
-  state.selectedYear = CY;                       // calcStats and names read it
+  state.selectedYear = CY;                       // names and fees read it
   const keys = getVisibleCardKeys();
   if (!keys.length) { set('<div class="wallet"><p class="w-none">Add a card in Settings to get started.</p></div>'); return; }
   const rowsByCard = Object.fromEntries(keys.map(k => [k, nowRows(k)]));
@@ -214,14 +211,14 @@ export function renderWallet() {
     state.activeCard = expiringSoon(rows, Infinity)[0]?.cardKey || keys[0];
   }
   if (!keys.includes(state.activeCard)) state.activeCard = keys[0];
-  const stats = Object.fromEntries(keys.map(k => [k, { got: captured(k), fee: getFee(k, CY) }]));
+  const stats = Object.fromEntries(keys.map(k => [k, { got: capturedLast12(k), fee: getFee(k, CY) }]));
   const fees = keys.reduce((t, k) => t + stats[k].fee, 0);
   const net = Math.round(keys.reduce((t, k) => t + stats[k].got, 0) - fees);
 
   const html = `<div class="wallet">
     <div class="w-top"><div><h1>${s.left ? `${money(s.left)} waiting on ${s.cards === 1 ? 'one card' : plural(s.cards, 'card')}` : 'Every perk is used for now'}</h1>
       <p>${s.next ? `${s.next.left === s.left ? 'Expires' : `${money(s.next.left)} of it expires`} ${longDay(s.next.due)}, ${inDays(s.next.daysLeft)}` : 'New credits arrive on the 1st'}</p></div>
-      <div class="w-net"><strong class="w-num">${net < 0 ? '-' : '+'}${money(Math.abs(net))}</strong><p>this card year, after ${money(fees)} in fees</p></div></div>
+      <div class="w-net"><strong class="w-num">${net < 0 ? '-' : '+'}${money(Math.abs(net))}</strong><p>last 12 months, after ${money(fees)} in yearly fees</p></div></div>
     ${soonHTML(rows)}
     ${cardsHTML(keys, rowsByCard, stats)}
     ${boardHTML(ui.all ? keys : [state.activeCard])}

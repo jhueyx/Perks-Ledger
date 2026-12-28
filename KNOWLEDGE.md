@@ -85,6 +85,11 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 
 ## Changelog
 
+### Net is the last 12 months (DEV-209, 2026-12-27)
+Wallet's headline and card tiles, and Money > Now, use `capturedLast12()` against one year of fees.
+`calcStats(getCardYearPeriods)` counts a calendar perk in both card years it overlaps, so do not
+compare it with a single fee. The card sheet, Break-even and the projections still use it.
+
 ### Heatmap and periods that cross January 1 (DEV-207, 2026-12-27)
 Card-year and February perks keep one period across the new year. The heatmap skips a claim when
 the period began, and was redeemed, before the year shown (`claimedInEarlierYear()`).
@@ -108,7 +113,7 @@ Classic stays the default. Settings → Appearance turns the beta on for one dev
 - **Do not build a calendar-year view from `getYTDPeriods()`.** It gives `annual` and
   `semi-annual` perks a calendar key, but claims live under `cy-…` keys. `wallet-model.js`
   makes the saved keys and clips them to the window.
-- Wallet's net figure is card-year capture vs fee (same as Portfolio Value before points).
+- Wallet's net figure is the last 12 months (see DEV-209 above).
   Classic home's "Claimed / In profit" only counts the *current* month, quarter, half and year.
 - `perks:benefit-toggled` now carries `prevPartial` for partial benefits, and Undo restores it.
   Before, Undo cleared the used flag but left the dollar amount counted.

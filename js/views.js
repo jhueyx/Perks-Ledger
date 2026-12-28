@@ -1,9 +1,9 @@
 import { CARDS, MONTHS, MONTHS_FULL, CARD_LABELS, CARD_SHORT_LABELS, CARD_CLS, BENEFIT_CATEGORIES, POINTS_PROGRAMS, PREMIUM_CARD_CATALOG, POINTS_MULTIPLIERS } from './cards.js';
 import { state, CY, CM, escapeHtml } from './state.js';
-import { isUsed, isCredited, toggleCredited, getEffectiveAmount, bName, bDesc, getNote, getPartialUsed, loadNotes, saveNotes, getNoteKey, isSkipped, isGloballySnoozed, isMonthSnoozed, getSnoozedUntil, getCardFeeMonth, getCardFeeDay, countSkipped, clearAllSkipped, loadSkipped, loadPointsRedeemed, getPointsRedeemedYTD, getAllPointsRedeemedYTD, getPointsSource, loadPointsBalances, loadPointsValuations, loadAlertsSeen, getUnlockedAt, setUnlocked } from './storage.js';
+import { isUsed, isCredited, toggleCredited, getEffectiveAmount, bName, bDesc, getNote, getPartialUsed, loadNotes, saveNotes, getNoteKey, isSkipped, isGloballySnoozed, isMonthSnoozed, getSnoozedUntil, getCardFeeMonth, getCardFeeDay, countSkipped, clearAllSkipped, loadSkipped, loadPointsRedeemed, getPointsRedeemedYTD, getPointsRedeemedLast12, getAllPointsRedeemedYTD, getPointsSource, loadPointsBalances, loadPointsValuations, loadAlertsSeen, getUnlockedAt, setUnlocked } from './storage.js';
 import {
   getCardYearStart, getCardYearPeriods, getYTDPeriods, isPFuture, isPCurrent, isYTDCurrent,
-  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear,
+  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear, capturedLast12,
   calcStats, metricsHTML, progressHTML, getStreak, getLongestStreak, daysUntilFee, daysUntilEOM,
   getUnclaimedMonthly, maxCardYearValue, calcCapturedByType, getCardYearMonthsElapsed,
   getProjectedCapture, getROIGrade, isCondLocked, expiryLastMonth, capturedAmt
@@ -551,20 +551,20 @@ export function renderNetValue(){
   });
 
   // ── Per-card stats including redemptions ───────────────────────────────
-  let totalFees=0,totalCaptured=0,totalProjected=0,totalRedeemed=0;
+  let totalFees=0,totalCaptured=0,totalProjected=0,totalRedeemed=0,totalRedeemedYTD=0;
   const cards=CARD_KEYS.map(cardKey=>{
     const fee=getFee(cardKey,CY);
-    const {captured}=calcStats(cardKey,c=>getCardYearPeriods(cardKey,c),isPCurrent);
+    const captured=capturedLast12(cardKey);
     const projected=getProjectedCapture(cardKey);
-    const redeemed=getPointsRedeemedYTD(cardKey,CY);
+    const redeemed=getPointsRedeemedLast12(cardKey),redeemedYTD=getPointsRedeemedYTD(cardKey,CY);
     totalFees+=fee; totalCaptured+=captured; totalProjected+=projected;
-    totalRedeemed+=redeemed;
-    return {cardKey,fee,captured,projected,redeemed};
+    totalRedeemed+=redeemed; totalRedeemedYTD+=redeemedYTD;
+    return {cardKey,fee,captured,projected,redeemed,redeemedYTD};
   });
 
   // Projected year-end: benefit projection + locked-in redemptions YTD + points balance held
   const allInNow=totalCaptured+totalRedeemed;
-  const allInProj=totalProjected+totalRedeemed+totalPtsVal;
+  const allInProj=totalProjected+totalRedeemedYTD+totalPtsVal;
   const netNow=allInNow-totalFees;
   const netProj=allInProj-totalFees;
   const inProfit=netNow>=0;
@@ -572,18 +572,18 @@ export function renderNetValue(){
   const coveragePct=totalFees>0?Math.min(100,Math.round(allInNow/totalFees*100)):0;
   const projPct=totalFees>0?Math.min(110,Math.round(allInProj/totalFees*100)):0;
 
-  let html=`<div class="banner"><strong>Portfolio value</strong> — all cards, this card year</div>`;
+  let html=`<div class="banner"><strong>Portfolio value</strong> — all cards, last 12 months</div>`;
 
   // Hero summary
   html+=`<div class="netval-hero">
     <div class="netval-hero-row">
       <div>
         <div class="netval-hero-val ${inProfit?'green':'red'}">${inProfit?'+':'-'}$${Math.abs(netNow).toFixed(2)}</div>
-        <div class="netval-hero-label">Net position now</div>
+        <div class="netval-hero-label">Net, last 12 months</div>
       </div>
       <div style="text-align:right">
         <div class="netval-hero-val ${projProfit?'green':''}">${projProfit?'+':'-'}$${Math.abs(netProj).toFixed(2)}</div>
-        <div class="netval-hero-label">Projected year-end</div>
+        <div class="netval-hero-label">Projected, this card year</div>
       </div>
     </div>
     <div class="netval-progress">
@@ -608,9 +608,9 @@ export function renderNetValue(){
 
   // Per-card breakdown sorted by all-in captured %
   html+=`<div class="section-header"><span class="section-title">Per card breakdown</span></div>`;
-  [...cards].sort((a,b)=>((b.captured+b.redeemed)/(b.fee||1))-((a.captured+a.redeemed)/(a.fee||1))).forEach(({cardKey,fee,captured,projected,redeemed})=>{
+  [...cards].sort((a,b)=>((b.captured+b.redeemed)/(b.fee||1))-((a.captured+a.redeemed)/(a.fee||1))).forEach(({cardKey,fee,captured,projected,redeemed,redeemedYTD})=>{
     const allIn=captured+redeemed;
-    const allInProj2=projected+redeemed;
+    const allInProj2=projected+redeemedYTD;
     const capPct=fee>0?Math.min(100,allIn/fee*100):0;
     const projPct2=fee>0?Math.min(110,allInProj2/fee*100):0;
     const net=allIn-fee;
@@ -632,7 +632,7 @@ export function renderNetValue(){
         <span style="color:var(--green)">$${captured.toFixed(0)} benefits</span>
         ${redeemed>0?`<span style="color:var(--text-tertiary)">·</span><span style="color:var(--green)">$${redeemed.toFixed(0)} redeemed</span>`:''}
         <span style="color:var(--text-tertiary)">·</span>
-        <span>$${allInProj2.toFixed(0)} projected</span>
+        <span>$${allInProj2.toFixed(0)} projected this card year</span>
         <span style="color:var(--text-tertiary)">·</span>
         <span style="color:${projInP?'var(--green)':'var(--text-tertiary)'}">$${fee} fee${projInP?' ✓':''}</span>
       </div>

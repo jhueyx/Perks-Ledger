@@ -1,5 +1,6 @@
 import { CARDS, MONTHS, MONTHS_FULL } from './cards.js';
 import { state, CY, CM, CD } from './state.js';
+import { periodsBetween } from './wallet-model.js';
 import { isUsed, getCardFeeMonth, getCardFeeDay, isGloballySnoozed, bName, getPartialUsed, isUnlocked } from './storage.js';
 
 // ── Period helpers ────────────────────────────────────────────────────────
@@ -241,6 +242,31 @@ export function calcStats(cardKey,getPsFn,isCurFn){
   const card=CARDS[cardKey]; let captured=0,missed=0,total=0;
   card.sections.forEach(s=>{ const ps=getPsFn(s.cadence); ps.forEach(p=>{ const fut=isPFuture(p),cur=isCurFn(s.cadence,p); s.benefits.forEach(b=>{ if(isBExpired(b,p)||isBNotAvailable(b,state.selectedYear,p)||isGloballySnoozed(cardKey,b.id)||isCondLocked(cardKey,b,p.pk)) return; const amt=getBAmount(b,p); total+=amt; const got=capturedAmt(cardKey,b,p.pk,amt); captured+=got; if(!fut&&!cur) missed+=amt-got; }); }); });
   return {captured,missed,total};
+}
+
+// Perk value claimed in the last 12 calendar months, this month included. Set
+// against one year of fees this is a like-for-like figure. Card-year stats are
+// not: a perk on a calendar or half-year period can be claimed before the card
+// year starts and would count against two fees in a row.
+// A claim counts in the month it was made, but never later than its own period,
+// so marking an old perk today does not make it new. Claims with no recorded
+// date count from the month their period began.
+export function capturedLast12(cardKey){
+  const now=CY*12+CM,from=now-11,fm=getCardFeeMonth(cardKey);
+  let sum=0;
+  CARDS[cardKey].sections.forEach(s=>{
+    periodsBetween(s.cadence,from,now+12,fm).forEach(({pk,start,end,p})=>{
+      s.benefits.forEach(b=>{
+        if(isBExpired(b,p)||isBNotAvailable(b,p.calY,p)) return;
+        const got=capturedAmt(cardKey,b,pk,getBAmount(b,p));
+        if(!got) return;
+        const rd=state.redemptionDates?.[`${cardKey}__${b.id}__${pk}`];
+        const at=rd?Math.min(end,rd.year*12+rd.month):start;
+        if(at>=from&&at<=now) sum+=got;
+      });
+    });
+  });
+  return sum;
 }
 
 export function metricsHTML(m1l,m1v,m2l,m2v,m3l,m3v,m4l,m4v,m4cls=''){

@@ -488,6 +488,13 @@ export function setPointsSource(cardKey,yearMonth,source){
   savePointsSourcesData(d);
   scheduleSave();
 }
+export function getPointsRedeemedLast12(cardKey){
+  const byMonth=loadPointsRedeemed()[cardKey]||{},now=CY*12+CM;
+  return Object.entries(byMonth).reduce((t,[k,v])=>{
+    const [y,m]=k.split('-').map(Number),at=y*12+m;
+    return at>now-12&&at<=now?t+(parseFloat(v)||0):t;
+  },0);
+}
 export function getPointsRedeemedYTD(cardKey,year){
   const byMonth=loadPointsRedeemed()[cardKey]||{};
   return Object.entries(byMonth).filter(([k])=>k.startsWith(`${year}-`)).reduce((s,[,v])=>s+v,0);
