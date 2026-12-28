@@ -36,7 +36,8 @@ option B plus the year grid from option C.
 ## The switch
 
 - Settings gets an "Appearance" section with "Try the new design (beta)", off by default.
-- Wallet shows a "Back to classic" link at the top of the page. One tap, no confirmation.
+- The same Settings switch goes back to classic. (Wallet first had a "Back to classic"
+  link at the top; the owner asked for it to be removed on 2026-12-27.)
 - Stored in `localStorage` as `perks-design` = `wallet` or absent, the same way
   `perks-theme` works. It is per device and must not be added to
   `PAYLOAD_EXTRAS`, which would sync it.

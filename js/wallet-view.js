@@ -219,7 +219,6 @@ export function renderWallet() {
   const net = Math.round(keys.reduce((t, k) => t + stats[k].got, 0) - fees);
 
   const html = `<div class="wallet">
-    <p class="w-beta">You're trying the new design. <button type="button" ${act('classic', 'classic')}>Back to classic</button></p>
     <div class="w-top"><div><h1>${s.left ? `${money(s.left)} waiting on ${s.cards === 1 ? 'one card' : plural(s.cards, 'card')}` : 'Every perk is used for now'}</h1>
       <p>${s.next ? `${s.next.left === s.left ? 'Expires' : `${money(s.next.left)} of it expires`} ${longDay(s.next.due)}, ${inDays(s.next.daysLeft)}` : 'New credits arrive on the 1st'}</p></div>
       <div class="w-net"><strong class="w-num">${net < 0 ? '-' : '+'}${money(Math.abs(net))}</strong><p>this card year, after ${money(fees)} in fees</p></div></div>
@@ -341,7 +340,6 @@ export function initWallet(app) {
         try { d.v === 'card' ? localStorage.setItem(MODE_KEY, 'card') : localStorage.removeItem(MODE_KEY); } catch (err) {}
         renderWallet(); break;
       case 'details': app.openCardSheet(state.activeCard); break;
-      case 'classic': app.setDesign(false); break;
       case 'close': closeWalletPanel(); break;
       case 'p-claim': claim(p.cardKey, p.id, p.pk); break;
       case 'credit': toggleCredited(p.cardKey, p.id, p.pk); renderWallet(); break;

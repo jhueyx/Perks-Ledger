@@ -438,7 +438,7 @@ function renderSettings(){
         <div class="notif-setting-row" style="border-bottom:none;padding:0">
           <div>
             <label class="notif-setting-label" for="walletToggle">Try the new design (beta)</label>
-            <div class="notif-setting-sub">On this device only. Your perks and history stay the same.</div>
+            <div class="notif-setting-sub">On this device only. Turn it off to go back to classic. Your perks and history stay the same.</div>
           </div>
           <input type="checkbox" id="walletToggle" ${walletOn()?'checked':''} onchange="setDesign(this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--green);flex-shrink:0">
         </div>
@@ -1508,7 +1508,7 @@ document.addEventListener('touchend',async()=>{
   }
 },{passive:true});
 
-initWallet({ openNoteModal, openSnoozeModal, openCardSheet, setDesign });
+initWallet({ openNoteModal, openSnoozeModal, openCardSheet });
 
 // ── Dismissible layers ────────────────────────────────────────────────────
 // Topmost first: Escape closes one layer at a time.

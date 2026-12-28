@@ -32,8 +32,6 @@
 .w-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wallet p, .wallet small, .w-panel p { color: var(--text-secondary); }
 
-.w-beta { font-size: 14px; margin-bottom: 20px; }
-.w-beta button { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; padding: 8px 4px; }
 .w-top { display: flex; justify-content: space-between; align-items: end; gap: 32px; margin-bottom: 24px; }
 .w-top h1 { font-size: 34px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
 .w-top p { margin-top: 4px; }

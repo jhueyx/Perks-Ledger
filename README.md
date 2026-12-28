@@ -44,7 +44,7 @@ A personal credit card perks and benefits tracker. Track monthly credits, annual
 - **Pull to refresh** — sync latest data from Supabase on mobile
 - **Swipe navigation** — swipe left/right between the four main views on mobile
 - **Fee date overrides** — set a custom anniversary month + day per card via the ✎ button
-- **New design (beta)** — opt in under Settings → Appearance: a fresh look on every page, plus a new home screen with your cards, an "Expiring soon" list and a year grid of every perk. Per device, with one tap back to classic
+- **New design (beta)** — opt in under Settings → Appearance: a fresh look on every page, plus a new home screen with your cards, an "Expiring soon" list and a year grid of every perk. Per device; turn it off there to go back to classic
 - **Settings screen** — profile name, password change, card selection
 - **Notifications** — reminders before benefits expire: aggregate by cadence (monthly/quarterly/semi-annual) plus an opt-in **per-benefit** mode (e.g. "$10 Peloton Credit — 3 days left"). Local notifications, fire while the app is open; deduped per benefit/period
 - **Email Digest** (optional) — opt-in weekly email summary of unclaimed benefits, sent via Supabase Edge Function (`send-weekly-digest`) using Resend. Toggle in Settings → Notifications
