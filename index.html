@@ -27,6 +27,7 @@
   (function(){
     var t=localStorage.getItem('perks-theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
     if(t==='dark')document.documentElement.setAttribute('data-theme','dark');
+    if(localStorage.getItem('perks-design')==='wallet')document.documentElement.setAttribute('data-screen','wallet');
     var m=document.getElementById('themeColorMeta');
     if(m)m.setAttribute('content', t==='dark' ? '#111210' : '#F5F3EF');
   })();
@@ -34,8 +35,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css?v=202611212146">
+<link rel="stylesheet" href="css/wallet.css?v=202611212146">
 <style>.card-btn[data-card]{display:none}</style>
 </head>
 <body>
@@ -146,6 +148,10 @@
   </div>
   <div id="cardSheetBody"></div>
 </div>
+
+<!-- Wallet (beta) perk panel, filled by js/wallet-view.js -->
+<div class="w-panel-overlay" id="walletPanelOverlay"></div>
+<div class="w-panel" id="walletPanel" role="dialog" aria-modal="true" aria-labelledby="wPanelTitle"></div>
 
 <!-- Snooze modal -->
 <div class="modal-overlay hidden" id="snoozeModal">

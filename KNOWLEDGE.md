@@ -16,6 +16,9 @@ Vanilla JS SPA deployed via **Vercel** (with `vercel.json` cache headers) at **p
 | `js/views.js` | All render functions — `render()`, `renderCurrent()`, `renderAllCards()`, `renderDigest()`, `renderNetValue()`, `renderFeeOptimizer()`, `renderCardSimulator()`, `renderRenewalCalendar()`, `renderRecap()`, etc. |
 | `js/report-model.js` | **Pure** report calculation + narrative templates — no DOM, no storage, no period math. Unit tested under `node --test` |
 | `js/breakeven-model.js` | **Pure** break-even math — cumulative capture vs fee, pace, projection, verdict. No DOM, no storage. Unit tested |
+| `js/wallet-model.js` | **Pure** year-grid model for the Wallet beta: period keys, block states, due dates, expiring soon. Unit tested |
+| `js/wallet-view.js` | Wallet beta home screen and perk panel. Styles in `css/wallet.css` |
+| `js/design.js` | Which home screen this device shows (`perks-design`), and routing to it |
 | `js/report.js` | Adapter: live state → report model input; Markdown / CSV / JSON serializers |
 | `js/report-view.js` | Export & Reports view, config modal, report HTML, `REPORT_CSS` (shared by preview and print doc) |
 | `js/main.js` | Event listeners, auth flow, navigation, modal logic, `renderBadgesView()`, email digest toggle, push subscribe, `window.*` exports for inline handlers |
@@ -81,6 +84,22 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 ---
 
 ## Changelog
+
+### Wallet home screen, opt-in beta (DEV-205, 2026-12-27)
+Classic stays the default. Settings → Appearance turns the beta on for one device
+(`perks-design` in localStorage; never add it to `PAYLOAD_EXTRAS`). Spec:
+`docs/superpowers/specs/2026-12-27-wallet-beta-design.md`. Review around 2027-01-31.
+
+- `resolveHome()` in `design.js` sends all four classic home views to `wallet` when the beta is on.
+- **Do not build a calendar-year view from `getYTDPeriods()`.** It gives `annual` and
+  `semi-annual` perks a calendar key, but claims live under `cy-…` keys. `wallet-model.js`
+  makes the saved keys and clips them to the window.
+- Wallet's net figure is card-year capture vs fee (same as Portfolio Value before points).
+  Classic home's "Claimed / In profit" only counts the *current* month, quarter, half and year.
+- `perks:benefit-toggled` now carries `prevPartial` for partial benefits, and Undo restores it.
+  Before, Undo cleared the used flag but left the dollar amount counted.
+- To remove the beta: delete the three `wallet*` files, `design.js`, the Settings row and the
+  `wallet` branches in `views.js` / `main.js`. No data to convert.
 
 ### v3.1 (current, 2026-08-24)
 Year-rollover audit — what happens to the app on 1 Jan 2027.

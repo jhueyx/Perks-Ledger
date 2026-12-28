@@ -268,6 +268,7 @@ export function getBenefitTotal(cardKey,benefitId){
 // achievement behavior as fully-toggled ones.
 export function setPartialUsed(cardKey,benefitId,pk,amount){
   const d=loadPartial();
+  const prevPartial=d[getPartialKey(cardKey,benefitId,pk)]||0;
   d[getPartialKey(cardKey,benefitId,pk)]=amount;
   savePartial(d);
   const totalAmt=getBenefitTotal(cardKey,benefitId);
@@ -279,7 +280,7 @@ export function setPartialUsed(cardKey,benefitId,pk,amount){
     const action=nowUsed?'used':'unused';
     if(action==='used') setRedemptionMonth(cardKey,benefitId,pk,CY,CM);
     else clearRedemptionMonth(cardKey,benefitId,pk);
-    document.dispatchEvent(new CustomEvent('perks:benefit-toggled',{detail:{cardKey,id:benefitId,pk,action}}));
+    document.dispatchEvent(new CustomEvent('perks:benefit-toggled',{detail:{cardKey,id:benefitId,pk,action,prevPartial}}));
     if(sb&&state.currentUser){
       sb.from('benefit_log').insert({user_id:state.currentUser.id,card_key:cardKey,benefit_id:benefitId,period_key:pk,action}).then(({error:e})=>{if(e)console.error('[benefit_log]',e.message,e.code,e.details,e.hint);}).catch(e=>console.error('[benefit_log throw]',e));
     }

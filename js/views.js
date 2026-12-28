@@ -10,6 +10,8 @@ import {
 } from './periods.js';
 import { renderExportReport, ensureReportStyles } from './report-view.js';
 import { buildBreakEven, breakEvenVerdict } from './breakeven-model.js';
+import { renderWallet } from './wallet-view.js';
+import { applyScreen } from './design.js';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 export function getVisibleCardKeys(){
@@ -2451,6 +2453,7 @@ export function renderPointsRedemptions(){
 }
 
 export function render(){
+  applyScreen(state.activeView);
   const _analyticsViews=['compare','history-log','recap','heatmap','performance','digest','net-value','badges','fee-optimizer','card-simulator','renewal-calendar','upgrade-advisor','ai-advisor','wrap','benefit-alerts','points-redemptions','export-report','break-even'];
   const _isAnalytics=_analyticsViews.includes(state.activeView);
   ['cardSelector','navPrimary','navSecondary','yearSelector','ptrIndicator'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display=_isAnalytics?'none':''; });
@@ -2468,7 +2471,8 @@ export function render(){
   const isCurrentYear=state.selectedYear===CY;
   const ytdEndLabel=isCurrentYear?`${MONTHS_FULL[CM]} ${CY}`:`Dec ${state.selectedYear}`;
   const ytdBanner=`<div class="banner"><strong>Jan ${state.selectedYear} → ${ytdEndLabel}</strong> &nbsp;·&nbsp; ${isCurrentYear?'Calendar YTD':state.selectedYear+' full year'} &nbsp;·&nbsp; Annual fee: <strong>$${fee}</strong></div>`;
-  if(state.activeView==='all-cards') renderAllCards();
+  if(state.activeView==='wallet') renderWallet();
+  else if(state.activeView==='all-cards') renderAllCards();
   else if(state.activeView==='current') renderCurrent();
   else if(state.activeView==='history') renderHistBase(c=>getCardYearPeriods(state.activeCard,c),isPCurrent,cyBanner);
   else if(state.activeView==='annual') renderSummBase(c=>getCardYearPeriods(state.activeCard,c),isPCurrent,cyBanner,'card-year');

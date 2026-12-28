@@ -20,6 +20,8 @@ import {
 import { render, getVisibleCardKeys, renderCurrent, renderRecap, haptic, checkAllClaimed, animateCounters, renderFeeOptimizer, buildAdvisorContext, buildCardChooserContext, formatAdvisorMarkdown, computeAlerts, unseenAlertCount, renderPointsRedemptions, VIEW_GROUPS, VIEW_GROUP_OF, GROUP_ENTRY } from './views.js';
 import { checkBadges, getEarnedBadges, getEarnedAt, getUnseenBadges, markAllSeen, BADGE_DEFS, getApplicableBadgeDefs, TIER_COLORS } from './badges.js';
 import { calcStats, getCardYearPeriods, isPCurrent, getFee, getBAmount, getCurrentPK, isBExpired, isBNotAvailable, isCondLocked } from './periods.js';
+import { walletOn, setWalletOn, resolveHome, applyScreen } from './design.js';
+import { initWallet, pickWalletCard, closeWalletPanel } from './wallet-view.js';
 import { openReportConfig, previewReport, openPrintableReport, downloadReportHTML, downloadReportMarkdown, downloadReportCSV, downloadReportJSON } from './report-view.js';
 
 // Web Push: paste the base64url VAPID PUBLIC key here (same one set as the
@@ -222,7 +224,7 @@ function doUnlock(){
   }catch(e){}
   state.cardMeta=loadCardMeta();
   applyUserCards();
-  render();
+  if(walletOn()) setActiveView('wallet'); else render();
   applyCardDeepLink();
   updateAlertBadge();
   setTimeout(initCardFlip,200);
@@ -432,6 +434,17 @@ function renderSettings(){
       <div class="settings-page-header">Settings</div>
 
       <div class="settings-section">
+        <div class="settings-section-title">Appearance</div>
+        <div class="notif-setting-row" style="border-bottom:none;padding:0">
+          <div>
+            <label class="notif-setting-label" for="walletToggle">Try the new home screen (beta)</label>
+            <div class="notif-setting-sub">On this device only. Your perks and history stay the same.</div>
+          </div>
+          <input type="checkbox" id="walletToggle" ${walletOn()?'checked':''} onchange="setDesign(this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--green);flex-shrink:0">
+        </div>
+      </div>
+
+      <div class="settings-section">
         ${colTitle('Profile','toggleSettingsProfile','settingsProfileChevron',state._settingsProfileCollapsed)}
         <div id="settingsProfileBody" style="display:${state._settingsProfileCollapsed?'none':'block'}">
           <div class="settings-field">
@@ -504,6 +517,14 @@ function renderSettings(){
   if(!state._settingsCardsCollapsed) renderCPGrid('settingsCardGrid','settingsCardSearch',state._mcSelected);
   syncPushToggle();
 }
+
+// Both home screens read the same saved data, so switching converts nothing.
+function setDesign(on){
+  setWalletOn(on);
+  setActiveView('all-cards');
+  window.scrollTo(0,0);
+}
+window.setDesign=setDesign;
 
 async function saveSettingsProfile(){
   const name=document.getElementById('settingsName').value.trim();
@@ -688,6 +709,8 @@ function openCardSheet(cardKey){
     html+=`</div></div>`;
   }
 
+  html+=`<div class="card-sheet-section"><button class="settings-btn" style="width:100%" onclick="closeCardSheet();openFeeDateModal('${cardKey}')">Change fee date</button></div>`;
+
   document.getElementById('cardSheetTitle').textContent=card.name;
   document.getElementById('cardSheetBody').innerHTML=html;
   document.getElementById('cardSheetOverlay').classList.add('open');
@@ -749,8 +772,11 @@ function updateSecondaryNav(primary){
 function setActiveView(primary){
   // Nav entries address a group ('money'); tabs inside it address a view.
   if(GROUP_ENTRY[primary]) primary=GROUP_ENTRY[primary];
+  primary=resolveHome(primary);
+  if(primary!=='wallet') closeWalletPanel();
   state.activePrimary=primary;
   if(primary==='all-cards'){ state.activeView='all-cards'; state.selectedYear=CY; }
+  else if(primary==='wallet'){ state.activeView='wallet'; state.selectedYear=CY; }
   else if(primary==='this-period') state.activeView='current';
   else if(primary==='card-year') state.activeView=state.activeSecondary['card-year']||'history';
   else if(primary==='ytd') state.activeView=state.activeSecondary['ytd']||'ytd-history';
@@ -792,6 +818,7 @@ function setActiveView(primary){
   updateSecondaryNav(primary);
   updateBottomTabBar(primary);
   updateMainChromeVisibility(primary);
+  applyScreen(state.activeView);
   if(primary==='settings'){ renderSettings(); updateAlertBadge(); return; }
   if(primary==='more'){ renderMore(); updateAlertBadge(); return; }
   if(primary==='badges'){ renderBadgesView(); updateAlertBadge(); return; }
@@ -800,7 +827,7 @@ function setActiveView(primary){
   updateAlertBadge();
 }
 
-function goToCardPeriod(cardKey){ state.activeCard=cardKey; setActiveView('this-period'); }
+function goToCardPeriod(cardKey){ state.activeCard=cardKey; pickWalletCard(cardKey); setActiveView('this-period'); }
 
 // #card=<id or name> (deep link from Nexus's Daily Briefing): select that card
 // on This Period if the user holds it, then clear the hash. Runs after sign-in
@@ -813,6 +840,7 @@ function applyCardDeepLink(){
   const id=resolveCardLink(raw,PREMIUM_CARD_CATALOG,state.userCards,CARD_LABELS);
   if(!id||!CARDS[id]) return;
   state.activeCard=id;
+  pickWalletCard(id);
   document.querySelectorAll('.card-btn').forEach(b=>b.className='card-btn');
   const btn=document.querySelector(`.card-btn[data-card="${id}"]`);
   if(btn){ btn.classList.add(`active-${id}`); btn.scrollIntoView({behavior:'instant',block:'nearest',inline:'center'}); }
@@ -839,11 +867,12 @@ function updateBottomTabBar(primary){
   const menuBtn=document.getElementById('bottomMenuBtn');
   if(menuBtn) menuBtn.classList.toggle('active',primary==='more');
   const homeBtn=document.getElementById('bottomHomeBtn');
-  if(homeBtn) homeBtn.classList.toggle('active',['all-cards','this-period','card-year','ytd'].includes(primary));
+  if(homeBtn) homeBtn.classList.toggle('active',['wallet','all-cards','this-period','card-year','ytd'].includes(primary));
 }
 
 function updateMainChromeVisibility(primary){
-  const showTopChrome=['all-cards','this-period','card-year','ytd'].includes(primary);
+  // Under Wallet, wallet.css hides all of these but the pull-to-refresh spinner.
+  const showTopChrome=['wallet','all-cards','this-period','card-year','ytd'].includes(primary);
   ['cardSelector','navPrimary','navSecondary','yearSelector','ptrIndicator'].forEach(id=>{
     const el=document.getElementById(id);
     if(el) el.style.display=showTopChrome?'':'none';
@@ -924,7 +953,7 @@ function toggleDark(){
     :`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   document.getElementById('darkLabel').textContent=newTheme==='dark'?'Light':'Dark';
   document.getElementById('darkToggle')?.setAttribute('aria-pressed',newTheme==='dark'?'true':'false');
-  document.getElementById('themeColorMeta')?.setAttribute('content',newTheme==='dark'?'#111210':'#F5F3EF');
+  applyScreen(state.activeView);
   localStorage.setItem('perks-theme',newTheme);
 }
 
@@ -1139,9 +1168,9 @@ async function togglePush(btn){
 }
 
 // ── Undo ──────────────────────────────────────────────────────────────────
-function showUndo(cardKey,id,pk,action){
+function showUndo(cardKey,id,pk,action,prevPartial){
   clearTimeout(state._undoTimer);
-  state._undoStack={cardKey,id,pk,action};
+  state._undoStack={cardKey,id,pk,action,prevPartial};
   const toast=document.getElementById('undoToast');
   const msg=document.getElementById('undoMsg');
   if(action==='skipped') msg.textContent='Dismissed';
@@ -1153,8 +1182,11 @@ function showUndo(cardKey,id,pk,action){
 
 function executeUndo(){
   if(!state._undoStack) return;
-  const {cardKey,id,pk,action}=state._undoStack;
+  const {cardKey,id,pk,action,prevPartial}=state._undoStack;
   if(action==='skipped') unskipBenefit(cardKey,id,pk);
+  // Partial benefits keep a dollar amount beside the used flag. toggle() alone
+  // would clear the flag and leave the money counted.
+  else if(prevPartial!==undefined) setPartialUsed(cardKey,id,pk,prevPartial);
   else toggle(cardKey,id,pk);
   document.getElementById('undoToast').classList.remove('show');
   state._undoStack=null;
@@ -1164,7 +1196,7 @@ function executeUndo(){
 }
 
 document.addEventListener('perks:benefit-toggled',e=>{
-  showUndo(e.detail.cardKey,e.detail.id,e.detail.pk,e.detail.action);
+  showUndo(e.detail.cardKey,e.detail.id,e.detail.pk,e.detail.action,e.detail.prevPartial);
 });
 document.addEventListener('perks:benefit-skipped',e=>{
   showUndo(e.detail.cardKey,e.detail.id,e.detail.pk,'skipped');
@@ -1225,14 +1257,14 @@ document.getElementById('noteSave').addEventListener('click',()=>{
   if(val) notes[key]=val; else delete notes[key];
   saveNotes(notes);
   closeNoteModal();
-  renderCurrent();
+  render();
 });
 document.getElementById('noteClear').addEventListener('click',()=>{
   const notes=loadNotes();
   delete notes[getNoteKey(state._noteCtx.cardKey,state._noteCtx.benefitId,state._noteCtx.pk)];
   saveNotes(notes);
   closeNoteModal();
-  renderCurrent();
+  render();
 });
 document.getElementById('noteCancel').addEventListener('click',closeNoteModal);
 document.getElementById('noteModal').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeNoteModal(); });
@@ -1476,6 +1508,8 @@ document.addEventListener('touchend',async()=>{
   }
 },{passive:true});
 
+initWallet({ openNoteModal, openSnoozeModal, openCardSheet, setDesign });
+
 // ── Dismissible layers ────────────────────────────────────────────────────
 // Topmost first: Escape closes one layer at a time.
 const _LAYERS=[
@@ -1485,6 +1519,7 @@ const _LAYERS=[
   {id:'cardDateModal',  close:()=>document.getElementById('cardDateModal').classList.add('hidden')},
   {id:'myCardsModal',   close:()=>closeMyCards()},
   {id:'cardSheet',      close:()=>closeCardSheet(),  openCls:'open'},
+  {id:'walletPanel',    close:()=>closeWalletPanel(), openCls:'open'},
   {id:'navExtras',      close:()=>closeDrawer(),     openCls:'open'},
 ];
 function _isLayerOpen(l){
