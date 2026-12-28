@@ -3,7 +3,7 @@ import { state, CY, CM, escapeHtml } from './state.js';
 import { isUsed, isCredited, toggleCredited, getEffectiveAmount, bName, bDesc, getNote, getPartialUsed, loadNotes, saveNotes, getNoteKey, isSkipped, isGloballySnoozed, isMonthSnoozed, getSnoozedUntil, getCardFeeMonth, getCardFeeDay, countSkipped, clearAllSkipped, loadSkipped, loadPointsRedeemed, getPointsRedeemedYTD, getPointsRedeemedLast12, getAllPointsRedeemedYTD, getPointsSource, loadPointsBalances, loadPointsValuations, loadAlertsSeen, getUnlockedAt, setUnlocked } from './storage.js';
 import {
   getCardYearStart, getCardYearPeriods, getYTDPeriods, isPFuture, isPCurrent, isYTDCurrent,
-  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear, capturedLast12, capturedCardYear, cardYearClaims, claimsBetween,
+  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear, capturedLast12, capturedCardYear, cardYearClaims, claimsBetween, isRepeatingCadence,
   calcStats, metricsHTML, progressHTML, getStreak, getLongestStreak, daysUntilFee, daysUntilEOM,
   getUnclaimedMonthly, maxCardYearValue, calcCapturedByType, getCardYearMonthsElapsed,
   getProjectedCapture, getROIGrade, isCondLocked, expiryLastMonth, capturedAmt
@@ -2521,7 +2521,7 @@ export function render(){
 // feeds the card sheet and the projection, so the totals cannot disagree.
 export function collectBreakEvenClaims(cardKey){
   const {year:fy, month:fm} = getCardYearStart(cardKey, CY);
-  return cardYearClaims(cardKey).map(c=>({month:c.at-(fy*12+fm), amount:c.amt}));
+  return cardYearClaims(cardKey).map(c=>({month:c.at-(fy*12+fm), amount:c.amt, once:!isRepeatingCadence(c.cadence)}));
 }
 
 export function breakEvenForCard(cardKey){
@@ -2543,7 +2543,7 @@ export function breakEvenForPortfolio(){
   getVisibleCardKeys().forEach(cardKey=>{
     fee += getFee(cardKey, CY);
     claimsBetween(cardKey, CY*12, CY*12+CM, {skipSnoozed:true})
-      .forEach(c=>claims.push({month:c.at-CY*12, amount:c.amt}));
+      .forEach(c=>claims.push({month:c.at-CY*12, amount:c.amt, once:!isRepeatingCadence(c.cadence)}));
   });
   return buildBreakEven({ claims, fee, monthsElapsed: CM + 1, label:'Portfolio' });
 }

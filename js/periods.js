@@ -364,10 +364,12 @@ export function maxCardYearValue(cardKey){
 }
 
 // ── Projections ────────────────────────────────────────────────────────────
+// Perks that come round again within the card year, so projections repeat them.
+export const isRepeatingCadence=cadence=>cadence==='monthly'||cadence==='quarterly';
 export function calcCapturedByType(cardKey){
   let repeating=0,oneTime=0;
   cardYearClaims(cardKey).forEach(({amt,cadence})=>{
-    if(cadence==='monthly'||cadence==='quarterly') repeating+=amt;
+    if(isRepeatingCadence(cadence)) repeating+=amt;
     else oneTime+=amt;
   });
   return {repeating,oneTime};

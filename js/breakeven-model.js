@@ -47,8 +47,10 @@ export function breakEvenPoint(cumulative, fee) {
 }
 
 // Is capture keeping up with the calendar? `monthsElapsed` is how many month
-// positions have completed (1 = the first month is done).
-export function paceStatus({ cumulative, fee, monthsElapsed, monthCount = MONTHS_IN_YEAR }) {
+// positions have completed (1 = the first month is done). `repeating` is the part
+// of the captured value that comes back every month or quarter; without it, all
+// of it is taken to repeat.
+export function paceStatus({ cumulative, fee, monthsElapsed, repeating, monthCount = MONTHS_IN_YEAR }) {
   const elapsed = Math.min(Math.max(monthsElapsed, 0), monthCount);
   const captured = elapsed > 0 ? cumulative[elapsed - 1] : 0;
   // Straight-line target: an even share of the fee per month.
@@ -56,8 +58,9 @@ export function paceStatus({ cumulative, fee, monthsElapsed, monthCount = MONTHS
   const remainingMonths = monthCount - elapsed;
   const shortfall = r2(Math.max(0, fee - captured));
 
-  // Projection assumes the rate so far continues.
-  const perMonth = elapsed > 0 ? captured / elapsed : 0;
+  // Projection continues the repeating perks at their rate so far. A yearly or
+  // half-year perk is already in `captured` and is not expected again.
+  const perMonth = elapsed > 0 ? (repeating ?? captured) / elapsed : 0;
   const projectedTotal = r2(captured + perMonth * remainingMonths);
 
   return {
@@ -69,7 +72,7 @@ export function paceStatus({ cumulative, fee, monthsElapsed, monthCount = MONTHS
     shortfall,
     // What the remaining months must average to still clear the fee.
     requiredPerMonth: remainingMonths > 0 ? r2(shortfall / remainingMonths) : 0,
-    actualPerMonth: r2(perMonth),
+    repeatingPerMonth: r2(perMonth),
     projectedTotal,
     projectedNet: r2(projectedTotal - fee),
     willClear: projectedTotal >= fee,
@@ -79,7 +82,9 @@ export function paceStatus({ cumulative, fee, monthsElapsed, monthCount = MONTHS
 // Everything a break-even chart needs, from claims + fee + where we are.
 export function buildBreakEven({ claims, fee, monthsElapsed, monthCount = MONTHS_IN_YEAR, label = '' }) {
   const cumulative = cumulativeByMonth(claims, monthCount);
-  const pace = paceStatus({ cumulative, fee, monthsElapsed, monthCount });
+  // `once: true` marks a claim that will not come round again this year.
+  const repeating = (claims || []).reduce((t, c) => t + (c.once ? 0 : Number(c.amount) || 0), 0);
+  const pace = paceStatus({ cumulative, fee, monthsElapsed, repeating, monthCount });
   const crossed = breakEvenPoint(cumulative, fee);
 
   // Only the elapsed part of the line is real; the rest is a projection.
@@ -87,7 +92,7 @@ export function buildBreakEven({ claims, fee, monthsElapsed, monthCount = MONTHS
   const actual = cumulative.slice(0, elapsed);
   const projected = [];
   for (let m = elapsed; m < monthCount; m++) {
-    projected.push(r2(pace.captured + pace.actualPerMonth * (m - elapsed + 1)));
+    projected.push(r2(pace.captured + (pace.projectedTotal - pace.captured) * (m - elapsed + 1) / (monthCount - elapsed)));
   }
 
   return {
@@ -116,8 +121,11 @@ export function breakEvenVerdict(model) {
   if (pace.willClear) {
     return { tone: 'ok', text: `On track — $${pace.shortfall.toFixed(0)} to go, about $${pace.requiredPerMonth.toFixed(0)}/mo.` };
   }
+  if (!pace.remainingMonths) {
+    return { tone: 'bad', text: `Last month — $${pace.shortfall.toFixed(0)} short of the fee.` };
+  }
   return {
     tone: 'bad',
-    text: `Behind pace — needs $${pace.requiredPerMonth.toFixed(0)}/mo to clear, currently averaging $${pace.actualPerMonth.toFixed(0)}/mo.`,
+    text: `Behind pace — needs $${pace.requiredPerMonth.toFixed(0)}/mo to clear, repeating perks bring in $${pace.repeatingPerMonth.toFixed(0)}/mo.`,
   };
 }
