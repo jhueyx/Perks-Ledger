@@ -10,6 +10,8 @@ import {
 } from './periods.js';
 import { renderExportReport, ensureReportStyles } from './report-view.js';
 import { buildBreakEven, breakEvenVerdict } from './breakeven-model.js';
+import { renderWallet } from './wallet-view.js';
+import { applyScreen } from './design.js';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 export function getVisibleCardKeys(){
@@ -982,15 +984,17 @@ function buildHeatmapHTML(){
   const isMobile=window.innerWidth<=600;
   let html='';
   if(!isMobile) html+=`<p style="font-size:11px;color:var(--text-tertiary);font-family:var(--mono);margin:0 0 10px">drag rows to reorder · double-click a month for details</p>`;
-  else html+=`<p style="font-size:10px;color:var(--text-tertiary);font-family:var(--mono);margin:0 0 8px">double-tap a month cell for details</p>`;
-  const CELL_W=isMobile?22:42,CELL_H=isMobile?26:36,LABEL_W=isMobile?48:88,TOTAL_W=isMobile?34:58;
-  const GAP=3,totalW=LABEL_W+(CELL_W+GAP)*12+GAP+TOTAL_W;
+  else html+=`<p style="font-size:10px;color:var(--text-tertiary);font-family:var(--mono);margin:0 0 8px">% claimed each month · double-tap a month for details</p>`;
+  const CELL_W=42,CELL_H=isMobile?26:36,LABEL_W=isMobile?48:88,TOTAL_W=isMobile?34:58;
+  const GAP=isMobile?2:3,totalW=LABEL_W+(CELL_W+GAP)*12+GAP+TOTAL_W;
+  // Phones: months share whatever width is left, so the Total column always fits.
+  const cellSize=isMobile?'flex:1 1 0;min-width:0':`width:${CELL_W}px;flex-shrink:0`;
   const wrapStyle=isMobile?`width:100%;box-sizing:border-box`:`overflow-x:auto;-webkit-overflow-scrolling:touch`;
-  html+=`<div style="${wrapStyle}"><div style="min-width:${totalW}px">`;
+  html+=`<div style="${wrapStyle}"><div style="min-width:${isMobile?0:totalW}px">`;
   // header row
   html+=`<div style="display:flex;align-items:center;gap:${GAP}px;margin-bottom:3px">`;
   html+=`<div style="width:${LABEL_W}px;flex-shrink:0"></div>`;
-  for(let m=0;m<12;m++) html+=`<div style="width:${CELL_W}px;flex-shrink:0;text-align:center;font-size:${isMobile?8:10}px;font-family:var(--mono);color:var(--text-tertiary);padding:4px 0">${isMobile?MONTHS[m].slice(0,1):MONTHS[m]}</div>`;
+  for(let m=0;m<12;m++) html+=`<div style="${cellSize};text-align:center;font-size:${isMobile?8:10}px;font-family:var(--mono);color:var(--text-tertiary);padding:4px 0">${isMobile?MONTHS[m].slice(0,1):MONTHS[m]}</div>`;
   html+=`<div style="width:${TOTAL_W}px;flex-shrink:0;text-align:center;font-size:${isMobile?8:10}px;font-family:var(--mono);color:var(--text-tertiary);padding:4px 0;border-left:1px solid var(--border);margin-left:${GAP}px">Total</div>`;
   html+=`</div>`;
   window._heatmapMonthDetails={};
@@ -1062,17 +1066,17 @@ function buildHeatmapHTML(){
       if(isFut){
         if(claimed>0){
           // future month with already-redeemed benefits (e.g. annual placed at Dec) — make it tappable to set date
-          html+=`<div ondblclick="showHeatmapMonthDetail('${cardKey}',${m})" title="Double-click to set redemption date" style="width:${CELL_W}px;flex-shrink:0;height:${CELL_H}px;border-radius:4px;background:rgba(42,155,106,0.2);border:1px solid rgba(42,155,106,0.4);display:flex;align-items:center;justify-content:center;font-size:${labelFontSize}px;font-family:var(--mono);color:#2a9b6a;cursor:zoom-in">✓</div>`;
+          html+=`<div ondblclick="showHeatmapMonthDetail('${cardKey}',${m})" title="Double-click to set redemption date" style="${cellSize};height:${CELL_H}px;border-radius:4px;background:rgba(42,155,106,0.2);border:1px solid rgba(42,155,106,0.4);display:flex;align-items:center;justify-content:center;font-size:${labelFontSize}px;font-family:var(--mono);color:#2a9b6a;cursor:zoom-in">✓</div>`;
         } else {
-          html+=`<div style="width:${CELL_W}px;flex-shrink:0;height:${CELL_H}px;border-radius:4px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:${labelFontSize}px;color:var(--text-tertiary)">–</div>`;
+          html+=`<div style="${cellSize};height:${CELL_H}px;border-radius:4px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:${labelFontSize}px;color:var(--text-tertiary)">–</div>`;
         }
         continue;
       }
-      if(total===0){ html+=`<div style="width:${CELL_W}px;flex-shrink:0;height:${CELL_H}px;border-radius:4px"></div>`; continue; }
+      if(total===0){ html+=`<div style="${cellSize};height:${CELL_H}px;border-radius:4px"></div>`; continue; }
       const rate=claimed/total,pct=Math.round(rate*100);
       const bg=rate===0?'var(--border-light)':rate<0.5?'rgba(220,60,60,0.6)':rate<0.9?'rgba(210,160,0,0.5)':rate<1?'rgba(210,160,0,0.85)':'#2a9b6a';
       const fg=rate>=1?'#fff':rate>0&&rate<0.5?'#fff':'var(--text)';
-      html+=`<div ondblclick="showHeatmapMonthDetail('${cardKey}',${m})" title="Double-click for details" style="width:${CELL_W}px;flex-shrink:0;height:${CELL_H}px;border-radius:4px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:${labelFontSize}px;font-family:var(--mono);color:${fg};cursor:zoom-in">${pct}%</div>`;
+      html+=`<div ondblclick="showHeatmapMonthDetail('${cardKey}',${m})" title="Double-click for details" style="${cellSize};height:${CELL_H}px;border-radius:4px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:${labelFontSize}px;font-family:var(--mono);color:${fg};cursor:zoom-in">${pct}${isMobile?'':'%'}</div>`;
     }
     // grand total cell
     const totalFmt=rowTotalClaimed>0?`$${rowTotalClaimed.toFixed(0)}`:'—';
@@ -1085,7 +1089,7 @@ function buildHeatmapHTML(){
     <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:rgba(220,60,60,0.55);vertical-align:middle;margin-right:4px"></span>1–49%</span>
     <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:rgba(210,160,0,0.45);vertical-align:middle;margin-right:4px"></span>50–89%</span>
     <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:rgba(210,160,0,0.75);vertical-align:middle;margin-right:4px"></span>90–99%</span>
-    <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--green);vertical-align:middle;margin-right:4px"></span>100%</span>
+    <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2a9b6a;vertical-align:middle;margin-right:4px"></span>100%</span>
   </div>`;
   return html;
 }
@@ -2451,6 +2455,7 @@ export function renderPointsRedemptions(){
 }
 
 export function render(){
+  applyScreen(state.activeView);
   const _analyticsViews=['compare','history-log','recap','heatmap','performance','digest','net-value','badges','fee-optimizer','card-simulator','renewal-calendar','upgrade-advisor','ai-advisor','wrap','benefit-alerts','points-redemptions','export-report','break-even'];
   const _isAnalytics=_analyticsViews.includes(state.activeView);
   ['cardSelector','navPrimary','navSecondary','yearSelector','ptrIndicator'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display=_isAnalytics?'none':''; });
@@ -2468,7 +2473,8 @@ export function render(){
   const isCurrentYear=state.selectedYear===CY;
   const ytdEndLabel=isCurrentYear?`${MONTHS_FULL[CM]} ${CY}`:`Dec ${state.selectedYear}`;
   const ytdBanner=`<div class="banner"><strong>Jan ${state.selectedYear} → ${ytdEndLabel}</strong> &nbsp;·&nbsp; ${isCurrentYear?'Calendar YTD':state.selectedYear+' full year'} &nbsp;·&nbsp; Annual fee: <strong>$${fee}</strong></div>`;
-  if(state.activeView==='all-cards') renderAllCards();
+  if(state.activeView==='wallet') renderWallet();
+  else if(state.activeView==='all-cards') renderAllCards();
   else if(state.activeView==='current') renderCurrent();
   else if(state.activeView==='history') renderHistBase(c=>getCardYearPeriods(state.activeCard,c),isPCurrent,cyBanner);
   else if(state.activeView==='annual') renderSummBase(c=>getCardYearPeriods(state.activeCard,c),isPCurrent,cyBanner,'card-year');

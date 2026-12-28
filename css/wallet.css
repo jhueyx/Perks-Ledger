@@ -1,0 +1,158 @@
+/* New design (beta).
+   [data-design="wallet"] is on <html> while the beta is on and themes every page.
+   [data-screen="wallet"] is there only while the Wallet home screen is showing.
+   Every selector starts with one of those or a .w- class, so classic cannot change. */
+
+[data-design="wallet"] {
+  --font: 'Figtree', sans-serif; --mono: 'Figtree', sans-serif;
+  --radius: 16px; --radius-sm: 10px;
+  --green: #146B45; --red: #B42F2F;
+  --bg: #E6EBF1; --surface: #FFFFFF; --border: #CFD7E2; --border-light: #E3E8EF;
+  --text: #14213A; --text-secondary: #4F5C74; --text-tertiary: #56637B;
+  --w-fill: #E0A93A; --w-miss: #C9D1DE; --w-line: #8A5A00; --w-now: #FBF3E1; --w-next: #C5CEDB;
+}
+[data-design="wallet"][data-theme="dark"] {
+  --green: #3ABF84; --red: #F28B8B;
+  --bg: #0C1220; --surface: #172034; --border: #34415E; --border-light: #27324A;
+  --text: #E8EDF7; --text-secondary: #A3B0C8; --text-tertiary: #94A2BC;
+  --w-fill: #E0A93A; --w-miss: #3D4A68; --w-line: #F0C266; --w-now: #2B2B34; --w-next: #3A4763;
+}
+/* Classic pages were sized for Inter, whose lowercase is taller than Figtree's.
+   Match it, or their 9-11px labels shrink. Wallet's own text needs no help. */
+[data-design="wallet"] body * { font-size-adjust: .546; }
+[data-design="wallet"] .wallet *, [data-design="wallet"] .w-panel * { font-size-adjust: none; }
+[data-screen="wallet"] :is(#cardSelector, #navPrimary, #navSecondary, #yearSelector, .drag-hint) { display: none !important; }
+
+.wallet, .w-panel { font-family: 'Figtree', var(--font); font-size: 15px; line-height: 1.4; color: var(--text); }
+.wallet { max-width: 1320px; margin: 0 auto; padding: 4px 8px 32px; }
+.wallet button, .w-panel button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.wallet button:disabled { opacity: .35; cursor: default; }
+.wallet :focus-visible, .w-panel :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.w-num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.w-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wallet p, .wallet small, .w-panel p { color: var(--text-secondary); }
+
+.w-top { display: flex; justify-content: space-between; align-items: end; gap: 32px; margin-bottom: 24px; }
+.w-top h1 { font-size: 34px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
+.w-top p { margin-top: 4px; }
+.w-net { text-align: right; flex: none; }
+.w-net strong { font-size: 24px; }
+
+.w-soon { background: var(--surface); border-radius: 20px; padding: 16px 20px 12px; margin-bottom: 20px; }
+.w-soon h2 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.w-soon-row { display: flex; align-items: center; gap: 14px; min-height: 56px; border-top: 1px solid var(--border-light); }
+.w-soon-row:first-child { border-top: 0; }
+.w-soon-row img { width: 44px; aspect-ratio: 1.586; object-fit: cover; border-radius: 5px; flex: none; }
+.w-soon-row .w-name { flex: 1; min-width: 0; }
+.w-soon > .w-btn { margin: 6px 0 4px; }
+
+.w-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.wallet .w-card { display: flex; flex-direction: column; background: var(--surface); border-radius: 20px; padding: 10px 10px 14px; min-width: 0; max-width: 340px; transition: box-shadow .15s; }
+.w-card:hover { box-shadow: 0 0 0 2px var(--border); }
+.w-card[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--text); }
+.w-art { width: 100%; aspect-ratio: 1.586; object-fit: cover; border-radius: 11px; display: block; }
+.w-art-text { display: grid; place-items: center; text-align: center; padding: 16px; background: var(--border-light); font-weight: 600; }
+.w-card-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 600; padding: 12px 6px 0; }
+.w-used { color: var(--text-secondary); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.w-fee { height: 7px; border-radius: 4px; background: var(--border-light); margin: auto 6px 7px; overflow: hidden; }
+.w-card-t + .w-fee { margin-top: 10px; }
+.w-fee i { display: block; height: 100%; border-radius: 4px; background: var(--w-fill); }
+.w-card small { font-size: 13.5px; padding: 0 6px; }
+
+.w-board { background: var(--surface); border-radius: 20px; padding: 14px 24px; margin-top: 20px; }
+.w-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-bottom: 6px; }
+.w-bar h2 { font-size: 19px; font-weight: 600; }
+.w-step { display: flex; align-items: center; font-weight: 500; }
+.wallet .w-step button { width: 40px; height: 40px; text-align: center; font-size: 20px; border-radius: 10px; }
+.w-step button:hover:not(:disabled) { background: var(--border-light); }
+.w-seg { display: flex; background: var(--bg); border-radius: 12px; padding: 3px; margin-left: auto; }
+.wallet .w-seg button { height: 34px; padding: 0 12px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+.wallet .w-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); }
+.w-tools { display: flex; gap: 8px; }
+.wallet .w-btn, .w-panel .w-btn { min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--bg); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.w-btn:hover { background: var(--border-light); }
+
+.w-g { display: grid; grid-template-columns: minmax(180px, 270px) minmax(0, 1fr) 150px; gap: 20px; align-items: center; }
+.w-months { display: grid; grid-template-columns: repeat(12, 1fr); text-align: center; font-size: 13px; color: var(--text-secondary); padding: 8px 0; }
+.w-months b { font-weight: inherit; }
+.w-months .is-now { color: var(--text); font-weight: 700; }
+.w-sub { font-size: 16px; font-weight: 600; padding: 22px 0 8px; }
+.w-row { border-top: 1px solid var(--border-light); min-height: 56px; }
+.wallet .w-name { font-weight: 600; line-height: 1.25; padding: 8px 0; }
+.w-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.w-name small { display: block; font-size: 13px; font-weight: 400; margin-top: 2px; }
+.w-act { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.w-act .w-num:last-child { margin-right: 72px; }
+.w-none { padding: 24px 0; }
+
+.w-track { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); height: 100%; min-height: 56px; align-items: center; }
+.w-track.has-now { background: linear-gradient(var(--w-now), var(--w-now)) calc(var(--n) * 100% / 11) 0 / calc(100% / 12) 100% no-repeat; }
+.w-b { grid-row: 1; height: 20px; margin: 0 2px; border-radius: 6px; }
+.w-track .w-b[data-w] { cursor: pointer; }
+.w-b.is-claimed { background: var(--w-fill); }
+.w-b.is-partial { background: linear-gradient(90deg, var(--w-fill) var(--f), transparent var(--f)); box-shadow: inset 0 0 0 2px var(--w-line); }
+/* Missed carries a line as well as its grey, so it does not rely on colour. */
+.w-b.is-missed { background: linear-gradient(var(--text-tertiary), var(--text-tertiary)) center / min(14px, 50%) 2px no-repeat var(--w-miss); }
+.w-b.is-open { box-shadow: inset 0 0 0 2px var(--w-line); }
+.w-b.is-future { box-shadow: inset 0 0 0 1px var(--w-next); }
+.w-b.is-locked, .w-b.is-snoozed { border: 1px dashed var(--text-tertiary); }
+
+.wallet .w-claim { min-width: 62px; min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--text); color: var(--surface); font-size: 14px; font-weight: 600; text-align: center; }
+.w-claim:hover { opacity: .88; }
+.wallet .w-claim.is-on { background: none; color: var(--text-secondary); display: grid; place-items: center; }
+.wallet .w-claim.is-on:hover { background: var(--border-light); }
+.wallet .w-claim.is-quiet { background: var(--bg); color: var(--text-secondary); padding: 0 8px; font-size: 13px; }
+.w-key { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 16px 8px; color: var(--text-secondary); font-size: 14px; }
+.w-key .w-b { display: inline-block; width: 22px; height: 13px; margin: 0 7px 0 0; border-radius: 4px; vertical-align: -1px; }
+
+/* Panel: side sheet on desktop, bottom sheet on phones. Sits under the card
+   sheet (7000) and modals (8000), which open on top of it. */
+.w-panel-overlay { position: fixed; inset: 0; background: rgba(8, 14, 28, .5); z-index: 6900; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.w-panel-overlay.open { opacity: 1; pointer-events: auto; }
+.w-panel { position: fixed; z-index: 6901; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%; background: var(--surface); padding: 24px; overflow-y: auto; visibility: hidden; transform: translateX(100%); transition: transform .25s ease, visibility 0s .25s; }
+.w-panel.open { visibility: visible; transform: none; transition: transform .25s ease; }
+.w-p-head { display: flex; justify-content: space-between; gap: 12px; }
+.w-p-head h2 { font-size: 21px; font-weight: 600; line-height: 1.2; }
+.w-panel .w-p-close { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--bg); text-align: center; }
+.w-p-desc { margin: 12px 0 18px; }
+.w-p-field { display: block; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+.w-p-field select, .w-p-field input { font: inherit; font-size: 16px; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; height: 44px; padding: 0 12px; }
+.w-p-field select { width: 100%; margin-top: 6px; }
+.w-p-amt { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 16px; font-weight: 500; }
+.w-p-amt input { width: 120px; }
+.w-panel .w-p-main { width: 100%; min-height: 48px; border-radius: 12px; background: var(--text); color: var(--surface); font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.w-panel .w-p-main.is-on { background: var(--bg); color: var(--text); }
+.w-p-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border-light); font-size: 14px; }
+.w-p-note { overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .wallet { padding: 0 0 16px; }
+  .w-top { display: block; margin-bottom: 18px; }
+  .w-top h1 { font-size: 28px; }
+  .w-net { text-align: left; margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+  .w-net strong { font-size: 18px; }
+  .w-soon { padding: 14px 14px 8px; }
+  .w-soon-row { gap: 10px; }
+  .w-cards { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 12px; margin: 0 -12px; padding: 4px 12px; scroll-padding: 12px; scrollbar-width: none; }
+  .w-cards::-webkit-scrollbar { display: none; }
+  .w-card { flex: 0 0 min(66%, 260px); scroll-snap-align: start; }
+  .w-board { padding: 12px 14px; }
+  .w-step { margin-left: auto; }
+  .w-seg { margin-left: 0; }
+  .w-act .w-num:last-child { margin-right: 0; }
+  .w-g { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+  .w-head > span { display: none; }
+  .w-head .w-months { grid-column: 1 / -1; }
+  .w-months b { display: none; }
+  .w-row { padding: 8px 0; }
+  .w-track { grid-column: 1 / -1; grid-row: 2; min-height: 32px; height: 32px; }
+  .w-b { height: 15px; margin: 0 1px; border-radius: 4px; }
+}
+@media (max-width: 600px) {
+  .w-seg, .w-tools { width: 100%; }
+  .wallet .w-seg button, .wallet .w-tools .w-btn { flex: 1; text-align: center; }
+  .w-panel { top: auto; left: 0; width: 100%; max-height: 86vh; border-radius: 20px 20px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-panel, .w-panel.open, .w-panel-overlay, .w-card { transition: none; }
+}
