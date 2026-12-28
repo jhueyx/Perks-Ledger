@@ -84,7 +84,7 @@ test('a finished year has no remaining months and no divide-by-zero', () => {
 test('a year that has not started yet reports zero rather than NaN', () => {
   const p = paceStatus({ cumulative: cumulativeByMonth([]), fee: 400, monthsElapsed: 0 });
   assert.equal(p.captured, 0);
-  assert.equal(p.actualPerMonth, 0);
+  assert.equal(p.repeatingPerMonth, 0);
   assert.equal(Number.isFinite(p.projectedTotal), true);
 });
 
@@ -94,6 +94,23 @@ test('the model splits the line into what happened and what is projected', () =>
   assert.equal(m.projected.length, 9, 'the rest is projection');
   assert.deepEqual(m.actual, [100, 200, 300]);
   assert.equal(m.projected[8], 1200, 'projecting 100/mo to year end');
+});
+
+test('the projection does not repeat a one-time claim', () => {
+  const m = buildBreakEven({
+    claims: [{ month: 0, amount: 30 }, { month: 1, amount: 219, once: true }, { month: 2, amount: 60 }],
+    fee: 895, monthsElapsed: 3,
+  });
+  assert.equal(m.pace.captured, 309);
+  assert.equal(m.pace.projectedTotal, 579);          // 309 + 30/mo for 9 months
+  assert.equal(m.projected[0], 339);
+  assert.equal(m.projected[8], 579);
+  assert.match(breakEvenVerdict(m).text, /repeating perks bring in \$30\/mo/);
+});
+
+test('a card with only one-time claims projects flat', () => {
+  const m = buildBreakEven({ claims: [{ month: 0, amount: 170, once: true }], fee: 95, monthsElapsed: 7 });
+  assert.equal(m.pace.projectedTotal, 170);
 });
 
 test('the chart ceiling always leaves the fee line headroom', () => {
@@ -126,6 +143,11 @@ test('verdict: behind, and states the rate needed', () => {
   const v = breakEvenVerdict(m);
   assert.equal(v.tone, 'bad');
   assert.match(v.text, /behind pace/i);
+});
+
+test('verdict in the last month states the gap, not a $0 monthly rate', () => {
+  const m = buildBreakEven({ claims: claims([[0, 20]]), fee: 95, monthsElapsed: 12 });
+  assert.equal(breakEvenVerdict(m).text, 'Last month — $75 short of the fee.');
 });
 
 test('verdict on a no-fee card does not claim a shortfall', () => {

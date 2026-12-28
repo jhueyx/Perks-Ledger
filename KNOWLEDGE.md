@@ -182,12 +182,13 @@ the date* — 62% is ahead of pace in May and behind it in November. Nothing
 plotted anything against time: the entire chart inventory was one donut, bars,
 a fee sparkline and the heatmap grid.
 
-The model is **pure** and unit-tested (19 tests), in the same spirit as
-`report-model.js`: it takes a list of `{month, amount}` claims plus the fee and
+The model is **pure** and unit-tested, in the same spirit as
+`report-model.js`: it takes a list of `{month, amount, once}` claims plus the fee and
 returns cumulative capture, the interpolated break-even crossing, pace against
 a straight-line target, a year-end projection, and a one-line verdict. The
 wording lives in the model too, so the sentence and the numbers behind it are
-covered by the same tests.
+covered by the same tests. `once` marks yearly and half-year perks, which the
+projection does not repeat (DEV-211), matching `getProjectedCapture()`.
 
 `collectBreakEvenClaims()` in `views.js` is the adapter. It reads
 `cardYearClaims()`, the same list behind the card sheet and the projection, so

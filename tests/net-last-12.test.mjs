@@ -115,6 +115,9 @@ test('Break-even: card charts match the card sheet, the portfolio covers the cal
   claim('platinum', 'p_equinox', '2026-annual', 2026, 0);
   claim('platinum', 'p_clear', '2026-annual', 2026, 10);
   assert.equal(V.breakEvenForCard('platinum').pace.captured, P.capturedCardYear('platinum'));
-  assert.deepEqual(V.collectBreakEvenClaims('platinum'), [{ month: 1, amount: 219 }]);
+  assert.deepEqual(V.collectBreakEvenClaims('platinum'), [{ month: 1, amount: 219, once: true }]);
   assert.equal(V.breakEvenForPortfolio().pace.captured, 519);
+  claim('platinum', 'p_resy', '2026-q3', 2026, 9);
+  claim('platinum', 'p_uber', '2026-m10', 2026, 10);
+  assert.ok(Math.abs(V.breakEvenForCard('platinum').pace.projectedTotal - P.getProjectedCapture('platinum')) < 0.01);
 });
