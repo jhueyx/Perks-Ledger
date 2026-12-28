@@ -1,4 +1,4 @@
-const CACHE_NAME = 'benefits-tracker-v105';
+const CACHE_NAME = 'benefits-tracker-v106';
 const ASSETS = [
   '/',
   '/index.html',

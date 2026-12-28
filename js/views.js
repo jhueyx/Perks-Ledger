@@ -1016,6 +1016,12 @@ function buildHeatmapHTML(){
         if(used) monthData[rdMonth].claimed+=amt;
         monthData[rdMonth].items.push({name:bName(cardKey,b)||b.label||'Benefit',amount:amt,claimed:used,id:b.id,pk});
       };
+      // A period that ended this year keeps the claims made in it this year.
+      // Later dates mean it was only marked after the fact, so leave those out.
+      const addEnded=(pk,lastMonth)=>s.benefits.forEach(b=>{
+        const rd=state.redemptionDates[`${cardKey}__${b.id}__${pk}`];
+        if(isUsed(cardKey,b.id,pk)&&rd&&rd.year===CY&&rd.month<=lastMonth) addAmt(rd.month,b,pk);
+      });
       if(cadence==='monthly'){
         for(let m=0;m<12;m++){ const pk=`${CY}-m${m}`; s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY,{calY:CY,calM:m})||isBExpired(b,{calY:CY,calM:m,m})) return; addAmt(m,b,pk); }); }
       } else if(cadence==='quarterly'){
@@ -1028,12 +1034,15 @@ function buildHeatmapHTML(){
       } else if(cadence==='annual'){
         const pk=`cy-${fy}-${fm}-annual`;
         s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk,fy); });
+        // The old card year still runs in the fee month until the fee day.
+        if(fy===CY) addEnded(`cy-${fy-1}-${fm}-annual`,getCardFeeDay(cardKey)>1?fm:fm-1);
       } else if(cadence==='cal-annual'||cadence==='cal-annual-overlap'){
         const pk=`${CY}-annual`;
         s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk); });
       } else if(cadence==='feb-annual'){
         const febY=CM>=1?CY:CY-1,pk=`feb-${febY}`;
         s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk,febY); });
+        if(febY===CY) addEnded(`feb-${CY-1}`,0);
       }
     });
     // store detail data for all months that have claimed items (including future display months
