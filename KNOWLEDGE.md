@@ -88,7 +88,12 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 ### Net is the last 12 months (DEV-209, 2026-12-27)
 Wallet's headline and card tiles, and Money > Now, use `capturedLast12()` against one year of fees.
 `calcStats(getCardYearPeriods)` counts a calendar perk in both card years it overlaps, so do not
-compare it with a single fee. The card sheet, Break-even and the projections still use it.
+compare it with a single fee.
+
+### Card-year totals count dated claims (DEV-210, 2026-12-27)
+`claimsBetween()` in `periods.js` lists claims by the month they were made. `capturedCardYear()`,
+`calcCapturedByType()` (projections, ROI grades) and Break-even all read it, so they agree.
+Missed amounts, capture rates and badges still use `calcStats()`.
 
 ### Heatmap and periods that cross January 1 (DEV-207, 2026-12-27)
 Card-year and February perks keep one period across the new year. The heatmap skips a claim when
@@ -184,13 +189,11 @@ a straight-line target, a year-end projection, and a one-line verdict. The
 wording lives in the model too, so the sentence and the numbers behind it are
 covered by the same tests.
 
-`collectBreakEvenClaims()` in `views.js` is the adapter. It reuses `calcStats()`'s
-inclusion rules so the chart cannot disagree with the totals elsewhere, and
-dates each claim by its recorded redemption month, falling back to the month
-its period opened (the same rule the heatmap uses for pre-tracking data).
-Portfolio view re-bases each card's claims onto a shared calendar axis first —
-cards start their years in different months, so month 3 means something
-different per card.
+`collectBreakEvenClaims()` in `views.js` is the adapter. It reads
+`cardYearClaims()`, the same list behind the card sheet and the projection, so
+the totals cannot disagree. The portfolio chart runs January to December and
+counts every claim made this calendar year, because cards start their years in
+different months.
 
 The SVG carries its own `aspect-ratio` inline, so the CSS box always matches
 the viewBox. Setting a fixed pixel height instead either stretches every label
