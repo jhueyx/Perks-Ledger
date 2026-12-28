@@ -85,6 +85,11 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 
 ## Changelog
 
+### Every-4-years credits (DEV-206, 2026-12-27)
+Global Entry / TSA PreCheck sections are marked `fourYear`. Claims keep their yearly keys, but
+`isBNotAvailable()` hides the credit for the three yearly periods after a claim, in every view.
+It returns at the start of the 4th year, so a December claim can come back a few months early.
+
 ### Wallet home screen, opt-in beta (DEV-205, 2026-12-27)
 Classic stays the default. Settings → Appearance turns the beta on for one device
 (`perks-design` in localStorage; never add it to `PAYLOAD_EXTRAS`). Spec:

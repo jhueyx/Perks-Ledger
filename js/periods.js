@@ -164,7 +164,32 @@ export function isBExpired(b,p){
   const pAbs=p.calY*12+p.calM;
   return pAbs>(e.y*12+e.m);
 }
+// Credits in a `fourYear` section are saved under yearly keys but can only be
+// used once every 4 years. After a claim, the next three yearly periods do not
+// offer it. The claimed period itself always counts, so no recorded money is lost.
+let _fourYearCards=null;
+export function isFourYearSpent(b,viewYear,p){
+  if(!_fourYearCards){
+    _fourYearCards=new Map();
+    Object.entries(CARDS).forEach(([ck,c])=>c.sections.forEach(s=>{ if(s.fourYear) s.benefits.forEach(x=>_fourYearCards.set(x.id,ck)); }));
+  }
+  const cardKey=_fourYearCards.get(b.id);
+  if(!cardKey) return false;
+  const at=p?p.calY*12+p.calM:viewYear===CY?CY*12+CM:viewYear*12;
+  let spent=false;
+  for(const [k,v] of Object.entries(state.DATA[cardKey]||{})){
+    if(!v||!k.startsWith(`${b.id}__`)) continue;
+    const pk=k.slice(b.id.length+2),m=/^(?:cy-(\d{4})-(\d{1,2})|(\d{4}))-annual$/.exec(pk);
+    if(!m) continue;
+    const start=m[1]?m[1]*12+Number(m[2]):m[3]*12;
+    // With no key to compare, `at` is a month: is it inside the claimed year?
+    if(p&&p.pk?p.pk===pk:at>=start&&at<start+12) return false;
+    if(at>start&&at<start+48) spent=true;
+  }
+  return spent;
+}
 export function isBNotAvailable(b,viewYear,p){
+  if(isFourYearSpent(b,viewYear,p)) return true;
   if(b.startsFrom){
     // Plain number: year-only granularity (available from Jan 1 of that year).
     // {y,m} object: mirrors expiresAfter's month form, for benefits that

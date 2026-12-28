@@ -3,7 +3,7 @@ import { state, CY, CM, escapeHtml } from './state.js';
 import { isUsed, isCredited, toggleCredited, getEffectiveAmount, bName, bDesc, getNote, getPartialUsed, loadNotes, saveNotes, getNoteKey, isSkipped, isGloballySnoozed, isMonthSnoozed, getSnoozedUntil, getCardFeeMonth, getCardFeeDay, countSkipped, clearAllSkipped, loadSkipped, loadPointsRedeemed, getPointsRedeemedYTD, getAllPointsRedeemedYTD, getPointsSource, loadPointsBalances, loadPointsValuations, loadAlertsSeen, getUnlockedAt, setUnlocked } from './storage.js';
 import {
   getCardYearStart, getCardYearPeriods, getYTDPeriods, isPFuture, isPCurrent, isYTDCurrent,
-  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable,
+  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent,
   calcStats, metricsHTML, progressHTML, getStreak, getLongestStreak, daysUntilFee, daysUntilEOM,
   getUnclaimedMonthly, maxCardYearValue, calcCapturedByType, getCardYearMonthsElapsed,
   getProjectedCapture, getROIGrade, isCondLocked, expiryLastMonth, capturedAmt
@@ -1259,7 +1259,7 @@ export function renderRecap(){
     CARDS[cardKey].sections.forEach(s=>{
       s.benefits.forEach(b=>{
         if(isBNotAvailable(b,year)) return;
-        const periods=getYTDPeriods(s.cadence);
+        const periods=getYTDPeriods(s.cadence).filter(p=>!isFourYearSpent(b,year,p));
         let bMissed=0,bCaptured=0;
         periods.forEach(p=>{ if(isPFuture(p)) return; const amt=getBAmount(b,p),got=capturedAmt(cardKey,b,p.pk,amt); bCaptured+=got; if(!isYTDCurrent(s.cadence,p)) bMissed+=amt-got; });
         if(bMissed>biggestMiss.amt) biggestMiss={name:bName(cardKey,b),amt:bMissed,card:CARD_LABELS[cardKey]};
