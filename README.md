@@ -61,6 +61,11 @@ A personal credit card perks and benefits tracker. Track monthly credits, annual
 
 Where **card-year captured** = sum of all benefit amounts marked used across all past and current periods in the 12-month card year (benefit start month through anniversary month − 1).
 
+### Net, last 12 months
+`net = perk value claimed in the last 12 calendar months − one year of fees`
+
+Shown on the new home screen and Money → Now, which also adds points redeemed in the same months. A claim counts in the month it was made. Card-year captured is not used here, because it includes calendar-year perks claimed before the card year began.
+
 ### Year-end projection
 ```
 months elapsed  = (current abs month) − (card year start abs month) + 1, clamped 1–12
