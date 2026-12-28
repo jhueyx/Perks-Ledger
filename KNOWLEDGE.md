@@ -90,6 +90,10 @@ Classic stays the default. Settings → Appearance turns the beta on for one dev
 (`perks-design` in localStorage; never add it to `PAYLOAD_EXTRAS`). Spec:
 `docs/superpowers/specs/2026-12-27-wallet-beta-design.md`. Review around 2027-01-31.
 
+- The switch themes the whole app: `data-design="wallet"` on `<html>` overrides the shared
+  colour, font and radius variables in `wallet.css`. `data-screen="wallet"` is only there while
+  the Wallet home is showing. Use variables, not hex, in new UI so both designs work.
+- `font-size-adjust` there keeps 9-11px labels as readable as they were in Inter.
 - `resolveHome()` in `design.js` sends all four classic home views to `wallet` when the beta is on.
 - **Do not build a calendar-year view from `getYTDPeriods()`.** It gives `annual` and
   `semi-annual` perks a calendar key, but claims live under `cy-…` keys. `wallet-model.js`

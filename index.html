@@ -27,7 +27,7 @@
   (function(){
     var t=localStorage.getItem('perks-theme')||(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
     if(t==='dark')document.documentElement.setAttribute('data-theme','dark');
-    if(localStorage.getItem('perks-design')==='wallet')document.documentElement.setAttribute('data-screen','wallet');
+    if(localStorage.getItem('perks-design')==='wallet'){document.documentElement.setAttribute('data-design','wallet');document.documentElement.setAttribute('data-screen','wallet');}
     var m=document.getElementById('themeColorMeta');
     if(m)m.setAttribute('content', t==='dark' ? '#111210' : '#F5F3EF');
   })();

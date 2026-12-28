@@ -1,4 +1,5 @@
-// Which home screen this device shows: classic (default) or the Wallet beta.
+// Which design this device shows: classic (default) or the Wallet beta, which
+// has its own home screen and themes every other page.
 //
 // Stored per device, like perks-theme. Keep it out of PAYLOAD_EXTRAS in
 // storage.js: syncing it would switch every device at once.
@@ -18,11 +19,12 @@ export function resolveHome(primary) {
   return primary === 'wallet' ? 'all-cards' : primary;
 }
 
-/** Mark whether Wallet is on screen, so its colours reach the header and nav. */
+/** Mark the design (themes every page) and whether the Wallet home is showing. */
 export function applyScreen(view) {
   const root = document.documentElement;
-  const on = view === 'wallet';
-  if (on) root.setAttribute('data-screen', 'wallet'); else root.removeAttribute('data-screen');
+  const on = walletOn();
+  if (on) root.setAttribute('data-design', 'wallet'); else root.removeAttribute('data-design');
+  if (view === 'wallet') root.setAttribute('data-screen', 'wallet'); else root.removeAttribute('data-screen');
   const dark = root.getAttribute('data-theme') === 'dark';
   document.getElementById('themeColorMeta')?.setAttribute('content',
     on ? (dark ? '#0C1220' : '#E6EBF1') : (dark ? '#111210' : '#F5F3EF'));

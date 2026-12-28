@@ -68,7 +68,7 @@ test('wallet.css cannot touch classic: every selector is scoped', () => {
   const loose = [...css.matchAll(/([^{}]+)\{/g)].map(m => m[1].trim())
     .filter(s => !s.startsWith('@'))
     .flatMap(s => s.replace(/:is\([^)]*\)/g, '').split(','))
-    .map(s => s.trim()).filter(s => s && !/^(\.w-|\.wallet\b|\[data-screen="wallet"\])/.test(s));
+    .map(s => s.trim()).filter(s => s && !/^(\.w-|\.wallet\b|\[data-(screen|design)="wallet"\])/.test(s));
   assert.deepEqual(loose, []);
 });
 
@@ -84,4 +84,19 @@ test('undoing a partial perk can restore the earlier amount', () => {
   assert.equal(got(), 40);
   assert.equal(S.isUsed('platinum', 'p_resy', pk), false);
   assert.ok(src('js/main.js').includes('prevPartial!==undefined) setPartialUsed(cardKey,id,pk,prevPartial)'));
+});
+
+test('the theme covers every page while the beta is on, and none when it is off', () => {
+  const attrs = new Map();
+  document.documentElement = {
+    setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k), getAttribute: k => attrs.get(k) ?? null,
+  };
+  D.setWalletOn(true);
+  D.applyScreen('net-value');
+  assert.deepEqual([...attrs], [['data-design', 'wallet']]);
+  D.applyScreen('wallet');
+  assert.equal(attrs.get('data-screen'), 'wallet');
+  D.setWalletOn(false);
+  D.applyScreen('all-cards');
+  assert.equal(attrs.size, 0);
 });

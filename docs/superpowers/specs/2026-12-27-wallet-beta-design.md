@@ -35,11 +35,13 @@ option B plus the year grid from option C.
 
 ## The switch
 
-- Settings gets an "Appearance" section with "Try the new home screen (beta)", off by default.
+- Settings gets an "Appearance" section with "Try the new design (beta)", off by default.
 - Wallet shows a "Back to classic" link at the top of the page. One tap, no confirmation.
 - Stored in `localStorage` as `perks-design` = `wallet` or absent, the same way
   `perks-theme` works. It is per device and must not be added to
   `PAYLOAD_EXTRAS`, which would sync it.
+- Added 2026-12-27 at the owner's request: the switch also themes every other page
+  (colours, Figtree, corner sizes). Their layouts are unchanged.
 - Turning it on opens Wallet. Turning it off opens classic All Cards.
 
 ## Screen, top to bottom

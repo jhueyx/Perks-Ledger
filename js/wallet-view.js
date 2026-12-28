@@ -219,7 +219,7 @@ export function renderWallet() {
   const net = Math.round(keys.reduce((t, k) => t + stats[k].got, 0) - fees);
 
   const html = `<div class="wallet">
-    <p class="w-beta">You're trying the new home screen. <button type="button" ${act('classic', 'classic')}>Back to classic</button></p>
+    <p class="w-beta">You're trying the new design. <button type="button" ${act('classic', 'classic')}>Back to classic</button></p>
     <div class="w-top"><div><h1>${s.left ? `${money(s.left)} waiting on ${s.cards === 1 ? 'one card' : plural(s.cards, 'card')}` : 'Every perk is used for now'}</h1>
       <p>${s.next ? `${s.next.left === s.left ? 'Expires' : `${money(s.next.left)} of it expires`} ${longDay(s.next.due)}, ${inDays(s.next.daysLeft)}` : 'New credits arrive on the 1st'}</p></div>
       <div class="w-net"><strong class="w-num">${net < 0 ? '-' : '+'}${money(Math.abs(net))}</strong><p>this card year, after ${money(fees)} in fees</p></div></div>

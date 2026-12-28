@@ -437,7 +437,7 @@ function renderSettings(){
         <div class="settings-section-title">Appearance</div>
         <div class="notif-setting-row" style="border-bottom:none;padding:0">
           <div>
-            <label class="notif-setting-label" for="walletToggle">Try the new home screen (beta)</label>
+            <label class="notif-setting-label" for="walletToggle">Try the new design (beta)</label>
             <div class="notif-setting-sub">On this device only. Your perks and history stay the same.</div>
           </div>
           <input type="checkbox" id="walletToggle" ${walletOn()?'checked':''} onchange="setDesign(this.checked)" style="width:18px;height:18px;cursor:pointer;accent-color:var(--green);flex-shrink:0">
