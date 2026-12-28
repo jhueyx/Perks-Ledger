@@ -15,13 +15,14 @@ A personal credit card perks and benefits tracker. Track monthly credits, annual
 - **History Log** — full timeline of benefit claims and missed credits
 
 ### Analytics
-- **Year-end Projections** — straight-line projection of captured value based on your current pace, per card
+- **Year-end Projections** — per card: what you've claimed so far, plus your monthly and quarterly perks continuing at the same rate
+- **Break-even** — captured value against the fee over time: a calendar-year chart for all cards, and a card-year chart with a projection for each one
 - **ROI Grade** — letter grade (A/B/C/D) based on projected capture vs annual fee
 - **Multi-year Trends** — fee-relative bar chart showing captured vs fee across years
 - **Annual Recap** — total captured, biggest miss, card streaks
 - **Keep / Cancel** — data-driven renewal recommendation per card
 - **Benefit Digest** — unified urgency dashboard: "Act now" list ranked by urgency × value (dismiss with ×, restore with shake/Undo), collapsed "By Deadline" buckets (monthly / quarterly / semi-annual / annual), and a collapsed "Dismissed" section with per-item Restore
-- **Portfolio Value** — hero summary of total captured vs projected vs fees across all cards; per-card breakdown sorted by capture %; layered captured + projected progress bar
+- **Portfolio Value** — net over the last 12 months and the projection for this card year, across all cards; per-card breakdown sorted by capture %; layered captured + projected progress bar
 - **Fee Optimizer** — shows net impact of canceling each card (fee saved minus projected benefits lost), sorted by cancel-impact; portfolio-level net position + fee-coverage bar
 - **Card Simulator** — "what if I added this card?" Projects annual value for any unowned card using *your* actual category capture rates (derived from existing card history), not a naive 100%. Shows grade A–D, net projected vs fee, a layered max-vs-projected progress bar, per-category behavior profile, and a per-benefit breakdown with claim-rate annotations
 - **Renewal Calendar + Fee Tracker** — unified 12-month timeline of every card's annual-fee/anniversary date, grouped by month with days-until + a ▲ marker when a card raised its fee this year, plus a top alert ("⚠ N cards raised fees…") and a per-card mini fee-history sparkline
@@ -75,17 +76,20 @@ projected repeating = (repeating captured / months elapsed) × months remaining
 projected = one-time captured + repeating captured + projected repeating
 ```
 
-`repeating` = monthly + quarterly benefits; `one-time` = annual, semi-annual, etc.
+`repeating` = monthly + quarterly benefits; `one-time` = annual, semi-annual, etc. One-time perks count once claimed and are never projected again.
+
+### Break-even
+The top chart adds every claim made this calendar year. Each card's chart covers its own card year. Both use the projection rule above.
 
 ### ROI grade
-Grade is based on `projected / annual fee`:
+Grade is based on `annual fee − projected`:
 
-| Grade | Threshold |
-|-------|-----------|
-| A | ≥ 100% |
-| B | ≥ 80% |
-| C | ≥ 50% |
-| D | < 50% |
+| Grade | Projected value |
+|-------|-----------------|
+| A | Covers the fee |
+| B | Up to $250 short |
+| C | Up to $500 short |
+| D | More than $500 short |
 
 ### Card year start
 A card year starts on the anniversary month/day. If today is before this year's anniversary date, the year started in the previous calendar year; if on or after, it started this calendar year.
@@ -101,23 +105,19 @@ Snoozed benefits are excluded from: card-year captured, monthly available, year-
 |------|-----|
 | Amex Platinum | `platinum` |
 | Amex Gold | `gold` |
-| Amex Green | `green` |
+| Amex Green | `amex_green` |
+| Amex Business Gold | `amex_biz_gold` |
+| Amex Business Platinum | `amex_biz_plat` |
 | Chase Sapphire Reserve | `csr` |
-| Chase Sapphire Preferred | `csp` |
+| Chase Sapphire Preferred | `chase_sapphire_pref` |
 | Capital One Venture X | `cap1_venture_x` |
-| Hilton Honors Aspire | `ah` |
-| Marriott Bonvoy Brilliant | `amb` |
-| Marriott Bonvoy Bevy | `mbb` |
-| World of Hyatt | `uq` (note: uses `uq` key) |
-| United Quest | `uq` |
-| United Club Infinite | `uc` |
-| Citi Strata Premier | `csp2` |
-| WF Autograph Journey | `wfaj` |
-| Aeroplan Reserve | `adr` |
-| Aeroplan | `adp` |
-| Venture X Business | `vxb` |
-| JetBlue Mastercard Reserve | `jmr` |
-| US Bank Altitude Reserve | `usbar` |
+| Hilton Honors Aspire | `amex_hilton_honors` |
+| Marriott Bonvoy Brilliant | `amex_marriott_brill` |
+| World of Hyatt | `chase_world_of_hyatt` |
+| United Quest | `chase_united_quest` |
+| United Club Infinite | `chase_united_club` |
+| Citi Strata Premier | `citi_strata_prem` |
+| WF Premier Autograph | `wf_premier_autograph` |
 
 ---
 
@@ -128,13 +128,14 @@ Snoozed benefits are excluded from: card-year captured, monthly available, year-
 | Frontend | Vanilla JS ES modules / HTML / CSS — no framework, no build step |
 | Auth + Sync | [Supabase](https://supabase.com) (email/password auth, RLS, cloud data sync) |
 | Hosting | Vercel with custom domain (`perks.hueyventures.org`) |
-| Fonts | Inter + JetBrains Mono (Google Fonts) |
+| Fonts | Inter + JetBrains Mono; Figtree in the new design (Google Fonts) |
 
 ## Module structure
 
 ```
 index.html          — app shell, modals, PWA meta
-css/styles.css      — all styles (dark + light mode, responsive, landscape)
+css/styles.css      — shared styles (dark + light mode, responsive, landscape)
+css/wallet.css      — new design (beta)
 js/
   cards.js          — card definitions: sections, benefits, amounts, cadences
   state.js          — shared state object, Supabase client, constants (CY, CM, CD)
@@ -146,10 +147,15 @@ js/
                        check/earn/persist/backfill logic, TIER_COLORS
   views.js          — all render functions (renderCurrent, renderROI, renderDigest,
                        renderNetValue, renderFeeOptimizer, renderCardSimulator, …)
+  breakeven-model.js — break-even math (pure, unit-tested)
+  report-model.js, report.js, report-view.js — Export & Reports
+  design.js         — new design switch (per device)
+  wallet-model.js, wallet-view.js — new home screen
+  deepLink.js       — links that open a specific card
   main.js           — auth flow, event handlers, navigation, modals, confetti,
                        renderBadgesView, email digest toggle, push subscribe
 manifest.json       — PWA manifest
-sw.js               — service worker (offline cache, currently v35)
+sw.js               — service worker (offline cache; version bumped on every push)
 supabase/
   functions/send-weekly-digest/  — weekly email digest (Resend)
   functions/send-push/           — web push notifications (web-push npm)
@@ -186,4 +192,12 @@ npx serve .
 python3 -m http.server 8080
 ```
 
-`file://` URLs won't work for ES modules. Supabase auth requires the origin to be whitelisted in your Supabase project under Authentication → URL Configuration.
+`file://` URLs won't work for ES modules. Local runs use the live Supabase project, so don't test saving with a real account. Supabase auth requires the origin to be whitelisted in your Supabase project under Authentication → URL Configuration.
+
+## Tests
+
+```bash
+node --test 'tests/*.test.mjs'
+```
+
+No dependencies. See `KNOWLEDGE.md` for what each file covers and how to run the suite against a future date.
