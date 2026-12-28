@@ -3,7 +3,7 @@ import { state, CY, CM, escapeHtml } from './state.js';
 import { isUsed, isCredited, toggleCredited, getEffectiveAmount, bName, bDesc, getNote, getPartialUsed, loadNotes, saveNotes, getNoteKey, isSkipped, isGloballySnoozed, isMonthSnoozed, getSnoozedUntil, getCardFeeMonth, getCardFeeDay, countSkipped, clearAllSkipped, loadSkipped, loadPointsRedeemed, getPointsRedeemedYTD, getAllPointsRedeemedYTD, getPointsSource, loadPointsBalances, loadPointsValuations, loadAlertsSeen, getUnlockedAt, setUnlocked } from './storage.js';
 import {
   getCardYearStart, getCardYearPeriods, getYTDPeriods, isPFuture, isPCurrent, isYTDCurrent,
-  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent,
+  getCurrentPK, getCurrentLabel, getBAmount, getFee, isBExpired, isBNotAvailable, isFourYearSpent, claimedInEarlierYear,
   calcStats, metricsHTML, progressHTML, getStreak, getLongestStreak, daysUntilFee, daysUntilEOM,
   getUnclaimedMonthly, maxCardYearValue, calcCapturedByType, getCardYearMonthsElapsed,
   getProjectedCapture, getROIGrade, isCondLocked, expiryLastMonth, capturedAmt
@@ -1004,12 +1004,13 @@ function buildHeatmapHTML(){
     const monthData=Array.from({length:12},()=>({total:0,claimed:0,items:[]}));
     card.sections.forEach(s=>{
       const cadence=s.cadence||'monthly';
-      const addAmt=(displayM,b,pk)=>{
+      const addAmt=(displayM,b,pk,startYear=CY)=>{
         if(isMonthSnoozed(cardKey,b.id,CY,displayM)) return;
         const amt=b.amount||0;
         const used=isUsed(cardKey,b.id,pk);
         // for redeemed benefits, place at actual redemption month if known
         const rdEntry=used?state.redemptionDates[`${cardKey}__${b.id}__${pk}`]:null;
+        if(used&&claimedInEarlierYear(startYear,rdEntry,CY)) return;
         const rdMonth=(rdEntry&&rdEntry.year===CY)?rdEntry.month:displayM;
         monthData[rdMonth].total+=amt;
         if(used) monthData[rdMonth].claimed+=amt;
@@ -1023,16 +1024,16 @@ function buildHeatmapHTML(){
         [[5,0],[11,1]].forEach(([displayM,h])=>{ const pk=`${CY}-h${h}`; s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)||(b.halfStart!==undefined&&h<b.halfStart)||(b.halfEnd!==undefined&&h>b.halfEnd)) return; addAmt(displayM,b,pk); }); });
       } else if(cadence==='semi-annual'){
         const pkH1=`cy-${fy}-${fm}-h1`,pkH2=`cy-${fy}-${fm}-h2`;
-        s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(5,b,pkH1); addAmt(11,b,pkH2); });
+        s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(5,b,pkH1,fy); addAmt(11,b,pkH2,fm>5?fy+1:fy); });
       } else if(cadence==='annual'){
         const pk=`cy-${fy}-${fm}-annual`;
-        s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk); });
+        s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk,fy); });
       } else if(cadence==='cal-annual'||cadence==='cal-annual-overlap'){
         const pk=`${CY}-annual`;
         s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk); });
       } else if(cadence==='feb-annual'){
         const febY=CM>=1?CY:CY-1,pk=`feb-${febY}`;
-        s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk); });
+        s.benefits.forEach(b=>{ if(isBNotAvailable(b,CY)) return; addAmt(11,b,pk,febY); });
       }
     });
     // store detail data for all months that have claimed items (including future display months

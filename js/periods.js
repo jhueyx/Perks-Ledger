@@ -164,6 +164,14 @@ export function isBExpired(b,p){
   const pAbs=p.calY*12+p.calM;
   return pAbs>(e.y*12+e.m);
 }
+// A card-year or February period runs across January 1. True when it began before
+// `year` and was claimed before it too, so the claim is not part of that year.
+// Claims from before dates were recorded (June 2026) count toward the year the
+// period began.
+export function claimedInEarlierYear(startYear,redeemed,year){
+  return startYear<year&&(redeemed?redeemed.year:startYear)<year;
+}
+
 // Credits in a `fourYear` section are saved under yearly keys but can only be
 // used once every 4 years. After a claim, the next three yearly periods do not
 // offer it. The claimed period itself always counts, so no recorded money is lost.

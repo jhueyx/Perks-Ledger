@@ -85,6 +85,10 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 
 ## Changelog
 
+### Heatmap and periods that cross January 1 (DEV-207, 2026-12-27)
+Card-year and February perks keep one period across the new year. The heatmap skips a claim when
+the period began, and was redeemed, before the year shown (`claimedInEarlierYear()`).
+
 ### Every-4-years credits (DEV-206, 2026-12-27)
 Global Entry / TSA PreCheck sections are marked `fourYear`. Claims keep their yearly keys, but
 `isBNotAvailable()` hides the credit for the three yearly periods after a claim, in every view.
