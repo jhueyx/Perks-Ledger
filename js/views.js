@@ -765,7 +765,7 @@ export function renderCurrent(){
     const countBadge=allClaimed?`<span style="font-size:10px;font-family:var(--mono);color:var(--green);background:rgba(42,155,106,0.1);padding:1px 7px;border-radius:100px">${claimedCount}/${visibleBenefits.length} ✓</span>`:`<span style="font-size:10px;font-family:var(--mono);color:var(--text-tertiary);background:var(--border-light);padding:1px 7px;border-radius:100px">${claimedCount}/${visibleBenefits.length}</span>`;
     let sectionTitle=isMonthly&&isHistory?`${MONTHS_FULL[viewM]} ${viewY}`:(s.unlock||s.fourYear)?s.label:(CADENCE_THIS[s.cadence]||s.label);
     // Two cadences can share a heading (cal-annual and cal-annual-overlap are
-    // both "This year", e.g. WF Premier Autograph) — fall back to the label.
+    // both "This year") — fall back to the label.
     if(usedTitles.has(sectionTitle)) sectionTitle=s.label;
     usedTitles.add(sectionTitle);
     html+=`<div class="section-header collapsible-header" data-section-key="${sectionKey}" data-all-claimed="${allClaimed}" style="cursor:pointer;user-select:none">
