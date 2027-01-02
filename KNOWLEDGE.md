@@ -88,6 +88,10 @@ node --import file:///tmp/clock.mjs --test 'tests/*.test.mjs'
 
 ## Changelog
 
+### Wells Fargo Airline Credit is a card-year perk (DEV-213, 2027-01-02)
+`wfpa_airline` moved from `cal-annual-overlap` to `annual`, so it resets on the fee date. Claims
+saved under `2026-annual` must be moved to `cy-2026-<feeMonth>-annual` or they read as unclaimed.
+
 ### Break-even repeats only monthly and quarterly perks (DEV-211, 2026-12-27)
 Claims passed to `breakeven-model.js` carry `once` for yearly and half-year perks. They count when
 claimed but are not projected again, so card projections match `getProjectedCapture()`.
